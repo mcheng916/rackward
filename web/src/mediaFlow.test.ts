@@ -694,8 +694,43 @@ describe("a helper beside the downloads (decision 0191)", () => {
       null,
       NOW,
     );
-    expect(v.nodes.qbit.wrap).toEqual([{ name: "gluetun", down: true }]);
+    expect(v.nodes.qbit.wrap).toEqual([
+      { name: "gluetun", down: true, note: "down" },
+    ]);
     expect(v.nodes.qbit.title).toContain("gluetun (down)");
+  });
+
+  it("asks the tunnel itself: a Gluetun's status rides the frame", () => {
+    const g = (stats: [string, string][], status: "up" | "down" = "up") =>
+      app("gluetun", stats, { name: "gluetun", status });
+    const up = buildFlow(
+      via([
+        dl(),
+        reaper([]),
+        g([
+          ["vpn", "up · US"],
+          ["exit", "38.9.12.4 · New Jersey"],
+        ]),
+      ]),
+      null,
+      NOW,
+    );
+    expect(up.nodes.qbit.wrap).toEqual([
+      { name: "gluetun", down: false, stat: "US" },
+    ]);
+    expect(up.nodes.qbit.title).toContain("gluetun (US)");
+    // the container answers even when the tunnel doesn't — the frame goes red and says why
+    const stopped = buildFlow(
+      via([dl(), reaper([]), g([["vpn", "stopped"]])]),
+      null,
+      NOW,
+    );
+    expect(stopped.nodes.qbit.wrap).toEqual([
+      { name: "gluetun", down: true, note: "tunnel stopped" },
+    ]);
+    expect(stopped.nodes.qbit.title).toContain("tunnel stopped");
+    // and gluetun is never mistaken for a requester
+    expect(stopped.layout.on.has("ask")).toBe(false);
   });
 
   it("keeps a custom that asks on the ask card and wraps only the feeder", () => {

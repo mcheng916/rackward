@@ -120,6 +120,8 @@ func Parse(raw collector.Raw) (*Snapshot, error) {
 		case "holyarrs":
 			err = s.parseHolyArrs(st, files)
 		case config.MediaCustom: // it answered, or has no address: Build knows the rest
+		case config.MediaGluetun:
+			err = parseGluetun(st, files)
 		default:
 			err = fmt.Errorf("unknown kind %q", a.Kind)
 		}

@@ -295,6 +295,10 @@ func (f *Fetcher) phase1(ctx context.Context, s *Source, w *raw) {
 		f.custom(ctx, s, w)
 		return
 	}
+	if s.Kind == config.MediaGluetun {
+		f.gluetun(ctx, s, w)
+		return
+	}
 	if s.Kind == "fileflows" && f.fileflowsNoAPI(ctx, s, w) {
 		return
 	}

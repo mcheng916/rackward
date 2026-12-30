@@ -152,7 +152,7 @@ export function cards(m: Pick<MediaDTO, "apps" | "requests"> & Partial<Pick<Medi
   // A custom app that only keeps the downloader company — a VPN carrying its traffic (decision 0191) — wraps the
   // download card instead of standing on the journey, so it asks for no card and nothing on the ask one.
   const feed = feeders(m);
-  if (!m.apps.some((a) => a.kind === "custom" && !feed.has(a.name))) on.delete("ask");
+  if (!m.apps.some((a) => (a.kind === "custom" || a.kind === "gluetun") && !feed.has(a.name))) on.delete("ask");
   if (on.has("qbit")) on.add("dl");
   for (const l of ["movies", "tv"] as const) {
     const titles = (lib?.apps ?? []).some((a) => isPlayer(a.kind) && (a[l === "movies" ? "movies" : "shows"]?.titles ?? 0) > 0);
@@ -174,8 +174,7 @@ export function feeders(m: Pick<MediaDTO, "apps"> & Partial<Pick<MediaDTO, "edge
     m.apps
       .filter(
         (a) =>
-          a.kind === "custom" &&
-          edges.some((e) => e.from === a.name && dls.has(e.to)) &&
+          (a.kind === "custom" && edges.some((e) => e.from === a.name && dls.has(e.to)) || a.kind === "gluetun") && // a VPN tunnel carries its downloader by definition (decision 0191); a custom only when it says so
           !edges.some((e) => e.from === a.name && askers.has(e.to)),
       )
       .map((a) => a.name),
@@ -198,7 +197,7 @@ export interface NodeView {
   down: boolean;
   /** VPNs carrying this app's traffic — gluetun in front of the downloader (decision 0191). Drawn as a frame around
    * the card rather than as a card of its own: the tunnel is where the app lives, not a stop on its way. */
-  wrap?: { name: string; down: boolean }[];
+  wrap?: { name: string; down: boolean; stat?: string; note?: string }[];
 }
 
 export interface Tile {
@@ -363,7 +362,7 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
       warn: !asks ? "not connected" : a.some((x) => x.issues.some((i) => i.level === "warning")) ? "needs a look" : "",
     }),
     false,
-    (all) => all.filter((x) => x.kind === "custom" && !feed.has(x.name)),
+    (all) => all.filter((x) => (x.kind === "custom" || x.kind === "gluetun") && !feed.has(x.name)),
   );
   if (nodes.ask.apps.length === 1) nodes.ask.mark = initials(nodes.ask.name);
   else if (nodes.ask.apps.length > 1) {
@@ -457,10 +456,16 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
     nodes.helper.title += ` (${nodes.helper.apps.map((x) => x.name + (x.status === "down" ? ": down" : "")).join(", ")})`;
   }
   // The tunnels in front of the downloader frame its card (decision 0191): they are where it lives, not a stop on the way.
-  const tunnels = of("custom").filter((a) => feed.has(a.name));
+  // A Gluetun speaks for the tunnel itself: its vpn stat rides the frame — where it comes out when it's up, why it's red when it isn't.
+  const tunnels = of("custom", "gluetun").filter((a) => feed.has(a.name));
   if (tunnels.length > 0 && !nodes.qbit.missing) {
-    nodes.qbit.wrap = tunnels.map((a) => ({ name: a.name, down: a.status === "down" }));
-    nodes.qbit.title += ` · carried by ${nodes.qbit.wrap.map((w) => w.name + (w.down ? " (down)" : "")).join(", ")}`;
+    nodes.qbit.wrap = tunnels.map((a) => {
+      const vpn = (a.stats ?? []).find((s) => s.label === "vpn");
+      const down = a.status === "down" || (vpn !== undefined && !vpn.value.startsWith("up"));
+      const where = !down && vpn && vpn.value.startsWith("up · ") ? vpn.value.slice(5) : "";
+      return { name: a.name, down, ...(down ? { note: a.status === "down" ? "down" : `tunnel ${vpn?.value ?? "?"}` } : {}), ...(where ? { stat: where } : {}) };
+    });
+    nodes.qbit.title += ` · carried by ${nodes.qbit.wrap.map((w) => w.name + (w.note ? ` (${w.note})` : w.stat ? ` (${w.stat})` : "")).join(", ")}`;
   }
   const nasUsed = of(...DOWNLOADERS).find((a) => a.nas)?.nas?.used ?? 0;
   const toMove = here("dl").length;

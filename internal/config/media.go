@@ -78,12 +78,13 @@ const (
 	MediaTofa           = "tofa"
 	MediaHolyArrs       = "holyarrs"
 	MediaCleanuparr     = "cleanuparr" // the queue reaper: watched downloads come from its own database (decision 0191)
+	MediaGluetun        = "gluetun"    // the VPN tunnel in front of the downloader: asked whether the tunnel is up, not just the container (decision 0191)
 	MediaCustom         = "custom"     // an app Rackward has no reader for (decision 0134)
 )
 
 // MediaKinds lists every media app kind.
 var MediaKinds = []string{MediaSeerr, MediaSonarr, MediaRadarr, MediaProwlarr, MediaQBittorrent, MediaSABnzbd, MediaBazarr,
-	MediaFlareSolverr, MediaFileFlows, MediaPlex, MediaEmby, MediaJellyfin, MediaTofa, MediaLidarr, MediaNavidrome, MediaChaptarr, MediaAudiobookshelf, MediaHolyArrs, MediaCleanuparr, MediaCustom}
+	MediaFlareSolverr, MediaFileFlows, MediaPlex, MediaEmby, MediaJellyfin, MediaTofa, MediaLidarr, MediaNavidrome, MediaChaptarr, MediaAudiobookshelf, MediaHolyArrs, MediaCleanuparr, MediaGluetun, MediaCustom}
 
 // mediaNeedsKey: kinds whose API needs a key.
 var mediaNeedsKey = []string{MediaSeerr, MediaSonarr, MediaRadarr, MediaProwlarr, MediaSABnzbd, MediaBazarr, MediaPlex, MediaEmby, MediaJellyfin, MediaTofa,
@@ -161,10 +162,10 @@ func CheckMediaApp(a MediaApp) (problems, warnings []FieldProblem) {
 		bad("kind", "must be one of %s, got %q", strings.Join(MediaKinds, " | "), a.Kind)
 	}
 	custom := a.Kind == MediaCustom
-	if !custom && a.RunsOn != "" {
+	if !custom && a.Kind != MediaGluetun && a.RunsOn != "" {
 		bad("runs_on", "only for a custom app")
 	}
-	if !custom && a.SendsTo != "" {
+	if !custom && a.Kind != MediaGluetun && a.SendsTo != "" {
 		bad("sends_to", "only for a custom app")
 	}
 	if !custom && a.Icon != "" {

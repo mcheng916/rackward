@@ -94,7 +94,7 @@ export function Node({ n, trace, icon, open, placed, cls, head, badge = true, on
       </span>
       {n.wrap && n.wrap.length > 0 && (
         <span className={`mf-wrap ${n.wrap.some((w) => w.down) ? "bad" : ""}`} aria-hidden="true">
-          <em>{n.wrap.map((w) => (w.down ? `${w.name} down` : w.name)).join(" + ")}</em>
+          <em>{n.wrap.map((w) => (w.down ? `${w.name} down` : w.stat ? `${w.name} · ${w.stat}` : w.name)).join(" + ")}</em>
         </span>
       )}
     </>

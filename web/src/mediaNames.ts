@@ -19,6 +19,7 @@ export const KINDS: Record<string, { name: string; color: string; mark: string }
   plex: { name: "Plex", color: "#e5a00d", mark: "Px" },
   emby: { name: "Emby", color: "#52b54b", mark: "Em" },
   jellyfin: { name: "Jellyfin", color: "#aa5cc3", mark: "Jf" },
+  gluetun: { name: "Gluetun", color: "#22d3ee", mark: "⇄" },
   tofa: { name: "Tofa", color: "#14b8a6", mark: "Tf" },
   holyarrs: { name: "HolyArrs", color: "#d4a72c", mark: "HA" },
   cleanuparr: { name: "Cleanuparr", color: "#e3b341", mark: "⌛" },

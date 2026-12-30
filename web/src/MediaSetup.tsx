@@ -202,6 +202,18 @@ const KINDS: { kind: string; label: string; key: string; port: string; steps: st
     ],
   },
   {
+    kind: "gluetun",
+    label: "Gluetun",
+    key: "",
+    port: "8000",
+    steps: [
+      "The VPN tunnel a downloader sits inside: Rackward asks its control server whether the tunnel itself is running, and where it comes out.",
+      "It gets no card of its own: it frames the download card, and the frame says up · US or down.",
+      "The container can be alive while the tunnel is not — then the frame goes red and says so.",
+      "Newer Gluetuns put a key in front of the control server: give Rackward's role the GET routes in its auth config, or paste the apikey here.",
+    ],
+  },
+  {
     kind: "custom",
     label: "Custom app (no login)",
     key: "",
@@ -216,7 +228,7 @@ const KINDS: { kind: string; label: string; key: string; port: string; steps: st
 ];
 
 // Kinds whose key can be left out.
-const optionalKey = (kind: string) => kind === "fileflows";
+const optionalKey = (kind: string) => kind === "fileflows" || kind === "gluetun"; // Gluetun asks for a key only when its auth config says so
 
 // Kinds that never have one.
 const KEYLESS = ["qbittorrent", "flaresolverr", "cleanuparr", "custom"];
@@ -609,17 +621,25 @@ function AppForm({
   const k = KINDS.find((x) => x.kind === d.kind);
   const needsKey = !KEYLESS.includes(d.kind) && !optionalKey(d.kind);
   const custom = d.kind === "custom";
+  const tunnel = d.kind === "gluetun"; // what it carries is a downloader, not a requester (decision 0191)
   const cleanup = d.kind === "cleanuparr";
   const devices = useDevices(custom);
   // The apps people's requests can go to; the only one is taken unless another is chosen.
   const askable = apps.filter((a) => a.kind === "seerr" || a.kind === "tofa" || a.kind === "holyarrs");
   const sendsTo = d.sendsTo || (askable.length === 1 ? askable[0]!.name : "");
+  // A tunnel's (decision 0191): what runs behind it — the one downloader is taken unless another is chosen.
+  const carried = apps.filter((a) => a.kind === "qbittorrent" || a.kind === "sabnzbd");
+  const carriedTo = d.sendsTo || (carried.length === 1 ? carried[0]!.name : "");
   const editing = d.editing !== undefined;
 
   const input = (): MediaAppInput => {
     const out: MediaAppInput = { name: d.name.trim(), kind: d.kind, url: d.url.trim(), insecure: d.insecure };
     const key = d.kind === "navidrome" && d.user.trim() && d.key ? `${d.user.trim()}:${d.key}` : d.key.trim();
     if (custom) return { ...out, insecure: !!out.url && d.insecure, runs_on: d.runsOn, sends_to: sendsTo, icon: d.icon };
+    if (tunnel) {
+      if (key !== "") out.api_key = key;
+      return { ...out, sends_to: carriedTo };
+    }
     if (cleanup) return { ...out, db: d.db.trim() };
     if (key !== "" || (!editing && needsKey)) out.api_key = key;
     return out;
@@ -719,6 +739,21 @@ function AppForm({
               {askable.length === 0 && <span className="muted small">Save it now if you like: it is connected once you add one.</span>}
             </label>
           </>
+        )}
+        {tunnel && (
+          <label>
+            Carries
+            <select value={carriedTo} onChange={(e) => setD({ ...d, sendsTo: e.target.value })}>
+              {carried.length !== 1 && <option value="">{carried.length === 0 ? "no downloader set up yet" : "not chosen"}</option>}
+              {d.sendsTo && !carried.some((a) => a.name === d.sendsTo) && <option value={d.sendsTo}>{d.sendsTo} (removed)</option>}
+              {carried.map((a) => (
+                <option key={a.name} value={a.name}>
+                  {appName(a.name, a.kind)}
+                </option>
+              ))}
+            </select>
+            <span className="muted small">What runs behind this tunnel: the tunnel frames its card on the diagram.</span>
+          </label>
         )}
         <label className="ms-wide">
           {custom ? "Address (optional)" : "Address"}
