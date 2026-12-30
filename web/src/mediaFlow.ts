@@ -294,6 +294,8 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
   const on = cards(m, lib);
   const names = [...new Set(players.map((a) => KINDS[a.kind]!.name))];
   const asks = m.edges.some((e) => of("custom").some((a) => a.name === e.from) && appsAt("seerr", m.apps).some((a) => a.name === e.to));
+  // A custom app that sends to a downloader (gluetun, decision 0134) is a feeder, not a requester: "not connected" would read as an alarm about a VPN that is fine.
+  const allFeed = of("custom").length > 0 && of("custom").every((a) => m.edges.some((e) => e.from === a.name && appsAt("qbit", m.apps).some((x) => x.name === e.to)));
   const plan = layout(on, {
     searches: of("prowlarr").length > 0,
     asks,
@@ -328,7 +330,7 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
   mk("ask", "Sends requests", (a) => ({
     stat: a.every((x) => x.unchecked) ? "not checked" : "up",
     tone: a.every((x) => x.unchecked) ? "quiet" : "ok",
-    warn: !asks ? "not connected" : a.some((x) => x.issues.some((i) => i.level === "warning")) ? "needs a look" : "",
+    warn: !asks && allFeed ? "" : !asks ? "not connected" : a.some((x) => x.issues.some((i) => i.level === "warning")) ? "needs a look" : "",
   }));
   if (nodes.ask.apps.length === 1) nodes.ask.mark = initials(nodes.ask.name);
   else if (nodes.ask.apps.length > 1) {
