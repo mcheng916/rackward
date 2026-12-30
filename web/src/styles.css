@@ -5550,15 +5550,15 @@ tr.fpe-over {
 /* a VPN in front of the downloader wraps its card (decision 0191): the frame is the tunnel, its rim names it */
 .mf-wrap {
   position: absolute;
-  inset: -7px;
+  inset: -12px;
   border: 1.5px solid color-mix(in srgb, var(--muted) 45%, transparent);
-  border-radius: 20px;
+  border-radius: 26px;
   pointer-events: none;
 }
 .mf-wrap em {
   position: absolute;
-  top: -8px;
-  left: 12px;
+  top: -10px;
+  left: 14px;
   padding: 0 5px;
   font-size: 11px;
   font-style: normal;

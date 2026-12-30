@@ -72,7 +72,7 @@ export function TrackBoard({ view, requests, traced, paused, icons, open, onPick
   return (
     <div className={`mf-canvas tk ${paused ? "paused" : ""}`} style={{ width: t.w, height: t.h }} onMouseLeave={() => setOver(null)}>
       {t.stops.filter((s) => s.tall).map(node)}
-      {t.link && <AskLink at={t.link} view={view} dim={!!traced} />}
+      {(t.link ?? []).map((l, i) => <AskLink key={i} at={l} view={view} dim={!!traced} />)}
       {stretches.map(track)}
       {stretches.filter((s) => s.note).map((s) => (
         <span key={`${s.lane}-note`} className={`cb-note tk-note ${fade(s.lane)}`} style={{ left: s.noteAt!.x, top: t.y[s.lane], maxWidth: s.noteAt!.w }}>

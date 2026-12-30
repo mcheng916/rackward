@@ -11,7 +11,7 @@ The first cut folded its words onto the downloads card, and the card ended up ca
 
 ## Decision
 - **Cleanuparr is a media kind**, not a journey stop: it carries no requests of its own. It stands on **a card of its own, hanging above the downloads card** in all three views, joined there —
-  what watches a station says so on its own card and with a short line (`helps`), not with more text on the station's.
+  what watches a station says so on its own card and with a short line (`cleans`) — a stub where it hangs above, not with more text on the station's.
 - **The VPN in front of the downloader wraps its card.** A custom app whose edges only feed a downloader — gluetun carrying qBittorrent's traffic — is a *tunnel*: the download card is drawn
   inside a frame named for it, red when the tunnel is down. It is no longer a requester (decision 0134's custom app keeps its ask card only when it asks somewhere), so it can never be mistaken
   for a failing request connection — and a wrapper is where the app lives, not a stop on its way.

@@ -182,7 +182,7 @@ function CableBoard({ view, requests, traced, paused, icons, open, onPick, onTra
             </span>
           ) : null;
         })}
-      {c.link && <AskLink at={c.link} view={view} dim={!!traced} />}
+      {(c.link ?? []).map((l, i) => <AskLink key={i} at={l} view={view} dim={!!traced} />)}
       {c.boxes.map(node)}
       {/* What each shared app has in hand: the upper kinds' titles above it, the others below. */}
       {c.boxes.filter((b) => CORE.includes(b.id)).flatMap((b) =>

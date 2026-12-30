@@ -251,7 +251,7 @@ export function layout(on: ReadonlySet<NodeId>, { searches = true, asks = true, 
   // What watches the downloader shares its neighbour's column and says so with one short grey line: the download
   // card keeps only its own news, the helper's words live on its own card (decision 0191).
   if (has("helper") && has("qbit"))
-    edges.push({ id: "helper-qbit", from: "helper", to: "qbit", ink: "grey", pts: [[right("helper"), top + 44], [left("qbit") - 2, top + 44]], label: "helps", at: { x: right("helper") - 2, y: top + 22, w: left("qbit") - right("helper"), align: "center" } });
+    edges.push({ id: "helper-qbit", from: "helper", to: "qbit", ink: "grey", pts: [[right("helper"), top + 44], [left("qbit") - 2, top + 44]], label: "cleans", at: { x: right("helper") - 2, y: top + 22, w: left("qbit") - right("helper"), align: "center" } });
 
   return { on, w, h, pos, edges, lanes: lanes.map((id) => ({ id, x: laneX(id), y: laneY(id), w: w - laneX(id), h: LANE_H, title: titles[id] })) };
 }
