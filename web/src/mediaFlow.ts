@@ -380,9 +380,9 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
   const reaper = of("cleanuparr");
   const reapsText = () => {
     if (reaper.length === 0) return "";
-    if (reaper.some((x) => x.status === "down")) return "nobody reaps";
+    if (reaper.some((x) => x.status === "down")) return "cleanuparr down";
     const v = reaper.flatMap((x) => x.stats.filter((s) => s.label === "reaper").map((s) => s.value))[0] ?? "";
-    return v === "" || v === "dry run" ? v : `reaps ${v}`;
+    return v === "" ? "" : v === "dry run" ? "cleanuparr dry run" : `cleanuparr reaps ${v}`;
   };
   mk("qbit", "Downloads them", (a) => {
     const stalled = stat(a, "stalled") ?? 0;
@@ -397,7 +397,7 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
       role: dl > 0 ? `${dl} downloading` : undefined,
       stat: dl > 0 ? `↓ ${speeds.length ? sumSpeeds(speeds) : "active"}` : unpacking > 0 ? `${unpacking} unpacking` : queue > 0 ? `${queue} in queue` : "idle",
       tone: dl > 0 || unpacking > 0 || queue > 0 ? "info" : "quiet",
-      warn: paused ? "paused" : reaper.length > 0 && reaper[0]!.unchecked ? "reaper unchecked" : "",
+      warn: paused ? "paused" : reaper.length > 0 && reaper[0]!.unchecked ? "cleanuparr unchecked" : "",
       bad: [stalled > 0 && `${stalled} stalled`, stalled > 0 && reapsText(), errored > 0 && plural(errored, "error")].filter(Boolean).join(" · "),
     };
   });

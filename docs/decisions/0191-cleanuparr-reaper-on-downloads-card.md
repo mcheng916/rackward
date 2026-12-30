@@ -10,7 +10,7 @@ downloads it was watching, when it will act, or that the strikes are readable at
 
 ## Decision
 - **Cleanuparr is a media kind**, not a journey stop: it carries no requests of its own. Like FlareSolverr on the search card (0148), it rides on the card of what it serves — the downloads card —
-  showing how many it is watching and when it will reap the worst: `3 stalled · reaps in 5h 15m`.
+  showing how many it is watching and when it will reap the worst: `3 stalled · cleanuparr reaps in 5h 15m`.
 - **What it reports comes from its own databases, read open read-only**: the strikes from one, the reap plan (max strikes, how often the cleaner runs) from the other. The folder is a new `db`
   setting, spelled as Rackward itself can see it — the same argument as a watcher's path — so Rackward needs the folder mounted into its own container, read-only, and nothing else of the reaper's.
 - **Only its health comes over the address.** The `db` setting belongs to cleanuparr alone; a cleanuparr without one only loses its numbers, not its dot.
