@@ -1067,6 +1067,8 @@ export interface MediaAppInfo {
   /** A custom app's icon: a bundled one's name, or "upload" with the image's hash (decision 0138). */
   icon?: string;
   icon_hash?: string;
+  /** A cleanuparr's (decision 0191): the folder of its own databases, as Rackward can read it. */
+  db?: string;
 }
 export interface MediaAppInput {
   name?: string;
@@ -1078,6 +1080,7 @@ export interface MediaAppInput {
   runs_on?: string;
   sends_to?: string;
   icon?: string;
+  db?: string;
 }
 export interface MediaSuggestion {
   kind: string;

@@ -21,6 +21,7 @@ export const KINDS: Record<string, { name: string; color: string; mark: string }
   jellyfin: { name: "Jellyfin", color: "#aa5cc3", mark: "Jf" },
   tofa: { name: "Tofa", color: "#14b8a6", mark: "Tf" },
   holyarrs: { name: "HolyArrs", color: "#d4a72c", mark: "HA" },
+  cleanuparr: { name: "Cleanuparr", color: "#e3b341", mark: "⌛" },
   custom: { name: "Custom app", color: "#8b93f8", mark: "→" },
 };
 

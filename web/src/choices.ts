@@ -62,7 +62,7 @@ const ALSO: Record<string, string> = {
   backups: tr("snapshot replication pbs restore copy"),
   power: tr("electricity outage ups battery temperature heat fan psu idrac ilo"),
   security: tr("hacker attack ssh password cve vulnerability port forward exposed"),
-  media: tr("plex jellyfin emby tofa holyarrs sonarr radarr seerr download torrent movie show"),
+  media: tr("plex jellyfin emby tofa holyarrs sonarr radarr seerr download torrent movie show") + " cleanuparr reaper stalled strike",
   upkeep: tr("version upgrade release firmware config setting change warranty source error"),
 };
 

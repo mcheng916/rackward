@@ -92,6 +92,8 @@ type AppInfo struct {
 	// Icon: a bundled icon's name, or "upload" with the image's hash (decision 0138).
 	Icon     string `json:"icon,omitempty"`
 	IconHash string `json:"icon_hash,omitempty"`
+	// DB: a cleanuparr's (decision 0191): the folder of its own databases, opened read-only.
+	DB string `json:"db,omitempty"`
 }
 
 // AppInput is an add/edit from the UI. APIKey nil = keep the stored one.
@@ -106,6 +108,8 @@ type AppInput struct {
 	RunsOn  *string `json:"runs_on,omitempty"`
 	SendsTo *string `json:"sends_to,omitempty"`
 	Icon    *string `json:"icon,omitempty"`
+	// A cleanuparr's (decision 0191); nil in an edit = as it was.
+	DB *string `json:"db,omitempty"`
 }
 
 func text(p *string) string {
@@ -155,7 +159,7 @@ func (c *Catalog) List(ctx context.Context) ([]AppInfo, error) {
 	var out []AppInfo
 	for _, a := range c.Config {
 		out = append(out, AppInfo{Name: a.Name, Kind: a.Kind, URL: a.URL, Insecure: a.Insecure, Enabled: a.On(),
-			From: FromConfig, KeySet: a.APIKey != "", NeedsKey: config.MediaNeedsKey(a.Kind), RunsOn: a.RunsOn, SendsTo: a.SendsTo, Icon: a.Icon})
+			From: FromConfig, KeySet: a.APIKey != "", NeedsKey: config.MediaNeedsKey(a.Kind), RunsOn: a.RunsOn, SendsTo: a.SendsTo, Icon: a.Icon, DB: a.DB})
 	}
 	ms, err := c.Store.MediaSources(ctx)
 	if err != nil {
@@ -166,7 +170,7 @@ func (c *Catalog) List(ctx context.Context) ([]AppInfo, error) {
 			continue
 		}
 		info := AppInfo{Name: m.Name, Kind: m.Kind, URL: m.URL, Insecure: m.Insecure, Enabled: m.Enabled, From: FromUI,
-			KeySet: m.SealedKey != "", NeedsKey: config.MediaNeedsKey(m.Kind), RunsOn: m.RunsOn, SendsTo: m.SendsTo,
+			KeySet: m.SealedKey != "", NeedsKey: config.MediaNeedsKey(m.Kind), RunsOn: m.RunsOn, SendsTo: m.SendsTo, DB: m.DB,
 			Icon: m.Icon, IconHash: m.IconHash}
 		if m.SealedKey != "" {
 			if c.Box == nil {
@@ -186,7 +190,7 @@ func (c *Catalog) Sources(ctx context.Context) ([]*Source, error) {
 	var want []*Source
 	for _, a := range c.Config {
 		if a.On() {
-			want = append(want, &Source{App: App{Name: a.Name, Kind: a.Kind, URL: strings.TrimSuffix(a.URL, "/"), RunsOn: a.RunsOn, SendsTo: a.SendsTo},
+			want = append(want, &Source{App: App{Name: a.Name, Kind: a.Kind, URL: strings.TrimSuffix(a.URL, "/"), RunsOn: a.RunsOn, SendsTo: a.SendsTo, DB: a.DB},
 				Key: a.APIKey, Insecure: a.Insecure})
 		}
 	}
@@ -209,7 +213,7 @@ func (c *Catalog) Sources(ctx context.Context) ([]*Source, error) {
 				continue
 			}
 		}
-		want = append(want, &Source{App: App{Name: m.Name, Kind: m.Kind, URL: strings.TrimSuffix(m.URL, "/"), RunsOn: m.RunsOn, SendsTo: m.SendsTo}, Key: key,
+		want = append(want, &Source{App: App{Name: m.Name, Kind: m.Kind, URL: strings.TrimSuffix(m.URL, "/"), RunsOn: m.RunsOn, SendsTo: m.SendsTo, DB: m.DB}, Key: key,
 			Insecure: m.Insecure})
 	}
 	c.mu.Lock()
@@ -220,7 +224,7 @@ func (c *Catalog) Sources(ctx context.Context) ([]*Source, error) {
 	next := map[string]*Source{}
 	out := make([]*Source, 0, len(want))
 	for _, s := range want {
-		fp := strings.Join([]string{s.Name, s.Kind, s.URL, KeyID(s.Key), strconv.FormatBool(s.Insecure), s.RunsOn, s.SendsTo}, "|")
+		fp := strings.Join([]string{s.Name, s.Kind, s.URL, KeyID(s.Key), strconv.FormatBool(s.Insecure), s.RunsOn, s.SendsTo, s.DB}, "|")
 		if old, ok := c.clients[fp]; ok {
 			next[fp] = old
 			out = append(out, old)
@@ -274,7 +278,7 @@ func (s *Source) close() {
 }
 
 func (c *Catalog) check(in AppInput, key string) error {
-	a := config.MediaApp{Name: in.Name, Kind: in.Kind, URL: in.URL, APIKey: key, Insecure: in.Insecure, RunsOn: text(in.RunsOn), SendsTo: text(in.SendsTo), Icon: text(in.Icon)}
+	a := config.MediaApp{Name: in.Name, Kind: in.Kind, URL: in.URL, APIKey: key, Insecure: in.Insecure, RunsOn: text(in.RunsOn), SendsTo: text(in.SendsTo), Icon: text(in.Icon), DB: text(in.DB)}
 	probs, _ := config.CheckMediaApp(a)
 	if len(probs) > 0 {
 		return &ErrInvalid{Problems: probs}
@@ -299,7 +303,7 @@ func (c *Catalog) Add(ctx context.Context, in AppInput) error {
 		return err
 	}
 	m := store.MediaSource{Name: in.Name, Kind: in.Kind, URL: in.URL, Insecure: in.Insecure, Enabled: in.Enabled == nil || *in.Enabled,
-		RunsOn: text(in.RunsOn), SendsTo: text(in.SendsTo), Icon: text(in.Icon)}
+		RunsOn: text(in.RunsOn), SendsTo: text(in.SendsTo), Icon: text(in.Icon), DB: text(in.DB)}
 	if key != "" {
 		sealed, err := c.Box.Seal(key, context4(in.Name))
 		if err != nil {
@@ -344,6 +348,9 @@ func (c *Catalog) Update(ctx context.Context, name string, in AppInput) error {
 	if in.Icon == nil {
 		in.Icon = &cur.Icon
 	}
+	if in.DB == nil {
+		in.DB = &cur.DB
+	}
 	icon := text(in.Icon)
 	if icon == store.MediaIconUpload && cur.Icon == icon {
 		in.Icon = nil // its uploaded image stays; "upload" is no bundled icon's name
@@ -366,7 +373,7 @@ func (c *Catalog) Update(ctx context.Context, name string, in AppInput) error {
 		return err
 	}
 	m := store.MediaSource{Name: name, URL: in.URL, Insecure: in.Insecure, Enabled: cur.Enabled, RunsOn: text(in.RunsOn), SendsTo: text(in.SendsTo),
-		Icon: icon}
+		Icon: icon, DB: text(in.DB)}
 	if in.Enabled != nil {
 		m.Enabled = *in.Enabled
 	}

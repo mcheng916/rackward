@@ -190,6 +190,18 @@ const KINDS: { kind: string; label: string; key: string; port: string; steps: st
     ],
   },
   {
+    kind: "cleanuparr",
+    label: "Cleanuparr",
+    key: "",
+    port: "11011",
+    steps: [
+      "The reaper: it retries or removes downloads that stopped moving in qBittorrent and SABnzbd.",
+      "Its numbers ride on the downloads card: how many it is watching, and when it will act.",
+      "Rackward reads the strikes from the reaper's own databases: mount that folder into Rackward too, read-only.",
+      "Over the address it only answers whether it is alive.",
+    ],
+  },
+  {
     kind: "custom",
     label: "Custom app (no login)",
     key: "",
@@ -207,7 +219,7 @@ const KINDS: { kind: string; label: string; key: string; port: string; steps: st
 const optionalKey = (kind: string) => kind === "fileflows";
 
 // Kinds that never have one.
-const KEYLESS = ["qbittorrent", "flaresolverr", "custom"];
+const KEYLESS = ["qbittorrent", "flaresolverr", "cleanuparr", "custom"];
 
 const kindLabel = (k: string) => KINDS.find((x) => x.kind === k)?.label ?? k;
 
@@ -226,6 +238,8 @@ interface Draft {
   sendsTo: string;
   /** Its icon (decision 0138): a bundled one's name, "upload" for the image it has, or "" for its letters. */
   icon: string;
+  /** A cleanuparr's (decision 0191): the folder of its own databases, as Rackward can read it. */
+  db: string;
 }
 
 // freeName is kind, or kind-2, kind-3… if taken.
@@ -254,6 +268,7 @@ function newDraft(taken: string[], s?: Pick<MediaSuggestion, "kind" | "url"> & {
     runsOn: "",
     sendsTo: "",
     icon: "",
+    db: "",
   };
 }
 
@@ -395,6 +410,7 @@ export function MediaSetup({ demo, prefill, onChanged }: {
                     runsOn: a.runs_on ?? "",
                     sendsTo: a.sends_to ?? "",
                     icon: a.icon ?? "",
+                    db: a.db ?? "",
                   })
                 }
                 onChanged={saved}
@@ -593,6 +609,7 @@ function AppForm({
   const k = KINDS.find((x) => x.kind === d.kind);
   const needsKey = !KEYLESS.includes(d.kind) && !optionalKey(d.kind);
   const custom = d.kind === "custom";
+  const cleanup = d.kind === "cleanuparr";
   const devices = useDevices(custom);
   // The apps people's requests can go to; the only one is taken unless another is chosen.
   const askable = apps.filter((a) => a.kind === "seerr" || a.kind === "tofa" || a.kind === "holyarrs");
@@ -603,6 +620,7 @@ function AppForm({
     const out: MediaAppInput = { name: d.name.trim(), kind: d.kind, url: d.url.trim(), insecure: d.insecure };
     const key = d.kind === "navidrome" && d.user.trim() && d.key ? `${d.user.trim()}:${d.key}` : d.key.trim();
     if (custom) return { ...out, insecure: !!out.url && d.insecure, runs_on: d.runsOn, sends_to: sendsTo, icon: d.icon };
+    if (cleanup) return { ...out, db: d.db.trim() };
     if (key !== "" || (!editing && needsKey)) out.api_key = key;
     return out;
   };
@@ -716,6 +734,16 @@ function AppForm({
               : "The app's own address (its IP, not a port forward), so Rackward can place it on its guest."}
           </span>
         </label>
+        {cleanup && (
+          <label className="ms-wide">
+            Its databases
+            <input value={d.db} placeholder="/cleanuparr" onChange={(e) => setD({ ...d, db: e.target.value })} />
+            <span className="muted small">
+              The folder of cleanuparr's two databases, as Rackward itself can see it — mounted into Rackward read-only.
+              Without it Rackward only sees whether it answers.
+            </span>
+          </label>
+        )}
         {custom && (
           <div className="ms-wide ms-icon">
             <IconPicker

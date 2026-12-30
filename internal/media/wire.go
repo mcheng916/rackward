@@ -637,5 +637,7 @@ func WireType(kind, file string) any {
 
 // textFiles are recorded as plain text (not JSON).
 func textFile(kind, file string) bool {
-	return (kind == "qbittorrent" && file == "app/version.txt") || path.Base(file) == "error.txt"
+	return (kind == "qbittorrent" && file == "app/version.txt") ||
+		(kind == "cleanuparr" && file == "health.txt") || // /health answers in plain words (decision 0191)
+		path.Base(file) == "error.txt"
 }

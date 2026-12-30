@@ -50,6 +50,8 @@ type MediaApp struct {
 	SendsTo string `yaml:"sends_to"`
 	// Icon: a bundled icon's name, for a custom app only (decision 0138); empty = the letters of its name.
 	Icon string `yaml:"icon"`
+	// DB: the folder of a cleanuparr's own databases (decision 0191), for a cleanuparr only. Rackward opens them read-only.
+	DB string `yaml:"db"`
 }
 
 // On reports whether the app is enabled.
@@ -75,12 +77,13 @@ const (
 	MediaJellyfin       = "jellyfin"
 	MediaTofa           = "tofa"
 	MediaHolyArrs       = "holyarrs"
-	MediaCustom         = "custom" // an app Rackward has no reader for (decision 0134)
+	MediaCleanuparr     = "cleanuparr" // the queue reaper: watched downloads come from its own database (decision 0191)
+	MediaCustom         = "custom"     // an app Rackward has no reader for (decision 0134)
 )
 
 // MediaKinds lists every media app kind.
 var MediaKinds = []string{MediaSeerr, MediaSonarr, MediaRadarr, MediaProwlarr, MediaQBittorrent, MediaSABnzbd, MediaBazarr,
-	MediaFlareSolverr, MediaFileFlows, MediaPlex, MediaEmby, MediaJellyfin, MediaTofa, MediaLidarr, MediaNavidrome, MediaChaptarr, MediaAudiobookshelf, MediaHolyArrs, MediaCustom}
+	MediaFlareSolverr, MediaFileFlows, MediaPlex, MediaEmby, MediaJellyfin, MediaTofa, MediaLidarr, MediaNavidrome, MediaChaptarr, MediaAudiobookshelf, MediaHolyArrs, MediaCleanuparr, MediaCustom}
 
 // mediaNeedsKey: kinds whose API needs a key.
 var mediaNeedsKey = []string{MediaSeerr, MediaSonarr, MediaRadarr, MediaProwlarr, MediaSABnzbd, MediaBazarr, MediaPlex, MediaEmby, MediaJellyfin, MediaTofa,
@@ -175,6 +178,12 @@ func CheckMediaApp(a MediaApp) (problems, warnings []FieldProblem) {
 	}
 	if custom && a.APIKey != "" {
 		bad("api_key", "a custom app has no key")
+	}
+	if a.DB != "" && a.Kind != MediaCleanuparr {
+		bad("db", "only for cleanuparr")
+	}
+	if a.Kind == MediaCleanuparr && a.On() && strings.TrimSpace(a.DB) == "" {
+		warnings = append(warnings, FieldProblem{"db", "no database folder: Rackward only sees whether it answers"})
 	}
 	u, err := url.Parse(a.URL)
 	switch {

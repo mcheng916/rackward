@@ -249,6 +249,8 @@ func (f *Fetcher) base(kind string) []endpoint {
 			{"torrents/info.json", "/api/v2/torrents/info"}}
 	case "sabnzbd":
 		return sabBase()
+	case "cleanuparr": // the reaper: only its health is fetched, the strikes come from its database (decision 0191)
+		return []endpoint{{"health.txt", "/health"}}
 	case "bazarr":
 		return bazBase()
 	case "fileflows":
@@ -334,6 +336,9 @@ func (f *Fetcher) phase1(ctx context.Context, s *Source, w *raw) {
 	if s.Kind == "tofa" {
 		warns = append(warns, f.tofaScans(ctx, s, w)...)
 		warns = append(warns, f.tofaRequests(ctx, s, w)...)
+	}
+	if s.Kind == "cleanuparr" {
+		warns = append(warns, f.cleanuparrRead(s, w)...)
 	}
 	if len(warns) > 0 {
 		w.put(s.Name+"/warnings.txt", []byte(strings.Join(warns, "\n")))

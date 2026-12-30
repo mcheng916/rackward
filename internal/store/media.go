@@ -487,6 +487,8 @@ type MediaSource struct {
 	// Icon: a custom app's (decision 0138): a bundled icon's name, MediaIconUpload, or "". IconHash: the uploaded image's.
 	Icon     string
 	IconHash string
+	// DB: a cleanuparr's (decision 0191): the folder of its own databases, opened read-only.
+	DB string
 }
 
 // MediaIconUpload is a custom app's Icon when its image was uploaded (media_icon).
@@ -495,12 +497,12 @@ const MediaIconUpload = "upload"
 // MediaSources lists the UI-added media apps.
 func (s *Store) MediaSources(ctx context.Context) ([]MediaSource, error) {
 	var out []MediaSource
-	err := s.each(ctx, "media sources", `SELECT name, kind, url, api_key, insecure, enabled, updated_at, runs_on, sends_to, icon,
+	err := s.each(ctx, "media sources", `SELECT name, kind, url, api_key, insecure, enabled, updated_at, runs_on, sends_to, icon, db,
 		COALESCE((SELECT hash FROM media_icon WHERE app = media_source.name), '') FROM media_source ORDER BY name`, func(rows *sql.Rows) error {
 		var m MediaSource
 		var insecure, enabled int
 		var upd string
-		if err := rows.Scan(&m.Name, &m.Kind, &m.URL, &m.SealedKey, &insecure, &enabled, &upd, &m.RunsOn, &m.SendsTo, &m.Icon, &m.IconHash); err != nil {
+		if err := rows.Scan(&m.Name, &m.Kind, &m.URL, &m.SealedKey, &insecure, &enabled, &upd, &m.RunsOn, &m.SendsTo, &m.Icon, &m.DB, &m.IconHash); err != nil {
 			return err
 		}
 		m.Insecure, m.Enabled, m.UpdatedAt = insecure == 1, enabled == 1, parseOptTS(upd)
@@ -515,8 +517,8 @@ var ErrExists = errors.New("store: already exists")
 
 // AddMediaSource stores a new UI-added app.
 func (s *Store) AddMediaSource(ctx context.Context, m MediaSource) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO media_source (name, kind, url, api_key, insecure, enabled, runs_on, sends_to, icon)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.Name, m.Kind, m.URL, m.SealedKey, b2i(m.Insecure), b2i(m.Enabled), m.RunsOn, m.SendsTo, m.Icon)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO media_source (name, kind, url, api_key, insecure, enabled, runs_on, sends_to, icon, db)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.Name, m.Kind, m.URL, m.SealedKey, b2i(m.Insecure), b2i(m.Enabled), m.RunsOn, m.SendsTo, m.Icon, m.DB)
 	if err != nil && strings.Contains(err.Error(), "UNIQUE") {
 		return ErrExists
 	}
@@ -526,13 +528,13 @@ func (s *Store) AddMediaSource(ctx context.Context, m MediaSource) error {
 // UpdateMediaSource replaces a UI-added app's settings (and key, if SealedKey
 // is set; "" keeps the stored one).
 func (s *Store) UpdateMediaSource(ctx context.Context, m MediaSource, keepKey bool) error {
-	q := `UPDATE media_source SET url = ?, insecure = ?, enabled = ?, runs_on = ?, sends_to = ?, icon = ?, api_key = ?,
+	q := `UPDATE media_source SET url = ?, insecure = ?, enabled = ?, runs_on = ?, sends_to = ?, icon = ?, db = ?, api_key = ?,
 		updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE name = ?`
-	args := []any{m.URL, b2i(m.Insecure), b2i(m.Enabled), m.RunsOn, m.SendsTo, m.Icon, m.SealedKey, m.Name}
+	args := []any{m.URL, b2i(m.Insecure), b2i(m.Enabled), m.RunsOn, m.SendsTo, m.Icon, m.DB, m.SealedKey, m.Name}
 	if keepKey {
-		q = `UPDATE media_source SET url = ?, insecure = ?, enabled = ?, runs_on = ?, sends_to = ?, icon = ?,
+		q = `UPDATE media_source SET url = ?, insecure = ?, enabled = ?, runs_on = ?, sends_to = ?, icon = ?, db = ?,
 			updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE name = ?`
-		args = []any{m.URL, b2i(m.Insecure), b2i(m.Enabled), m.RunsOn, m.SendsTo, m.Icon, m.Name}
+		args = []any{m.URL, b2i(m.Insecure), b2i(m.Enabled), m.RunsOn, m.SendsTo, m.Icon, m.DB, m.Name}
 	}
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, q, args...)

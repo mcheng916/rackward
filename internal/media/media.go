@@ -29,6 +29,8 @@ type App struct {
 	// A custom app's (decision 0134): what it runs on, and the app it sends requests to.
 	RunsOn  string `json:"runs_on,omitempty" scrub:"name"`
 	SendsTo string `json:"sends_to,omitempty" scrub:"name"`
+	// A cleanuparr's (decision 0191): the folder of its own databases, opened read-only.
+	DB string `json:"db,omitempty" scrub:"name"`
 }
 
 // KeyID is the short hash used to match API keys across apps.

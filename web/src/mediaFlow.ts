@@ -146,6 +146,7 @@ export function cards(m: Pick<MediaDTO, "apps" | "requests">, lib: FlowLibrary):
   // A media server that takes requests itself, with no Radarr or Sonarr to pass them to, is one card: a second would be joined to nothing, but for a custom app that asks there.
   if (!on.has("ask") && !on.has("radarr") && !on.has("sonarr") && appsAt("seerr", m.apps).every((a) => isPlayer(a.kind))) on.delete("seerr");
   if (m.apps.some((a) => a.kind === "flaresolverr")) on.add("prowlarr"); // they share a card
+  if (m.apps.some((a) => a.kind === "cleanuparr")) on.add("qbit"); // the reaper shares the downloads card (decision 0191)
   if (on.has("qbit")) on.add("dl");
   for (const l of ["movies", "tv"] as const) {
     const titles = (lib?.apps ?? []).some((a) => isPlayer(a.kind) && (a[l === "movies" ? "movies" : "shows"]?.titles ?? 0) > 0);
@@ -375,6 +376,14 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
     const says = { role: "Helps the indexers", stat: down ? "down" : "running", tone: (down ? "bad" : "ok") as Tone };
     nodes.prowlarr = { ...nodes.prowlarr, ...b, ...says, title: `${b.name}: ${says.role} · ${says.stat}`, apps: flare, missing: false, down };
   }
+  // cleanuparr (decision 0191): it strikes the stalled and removes them in time, so its countdown rides on the downloads card.
+  const reaper = of("cleanuparr");
+  const reapsText = () => {
+    if (reaper.length === 0) return "";
+    if (reaper.some((x) => x.status === "down")) return "nobody reaps";
+    const v = reaper.flatMap((x) => x.stats.filter((s) => s.label === "reaper").map((s) => s.value))[0] ?? "";
+    return v === "" || v === "dry run" ? v : `reaps ${v}`;
+  };
   mk("qbit", "Downloads them", (a) => {
     const stalled = stat(a, "stalled") ?? 0;
     const errored = stat(a, "errored") ?? 0;
@@ -388,10 +397,11 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
       role: dl > 0 ? `${dl} downloading` : undefined,
       stat: dl > 0 ? `↓ ${speeds.length ? sumSpeeds(speeds) : "active"}` : unpacking > 0 ? `${unpacking} unpacking` : queue > 0 ? `${queue} in queue` : "idle",
       tone: dl > 0 || unpacking > 0 || queue > 0 ? "info" : "quiet",
-      warn: paused ? "paused" : "",
-      bad: [stalled > 0 && `${stalled} stalled`, errored > 0 && plural(errored, "error")].filter(Boolean).join(" · "),
+      warn: paused ? "paused" : reaper.length > 0 && reaper[0]!.unchecked ? "reaper unchecked" : "",
+      bad: [stalled > 0 && `${stalled} stalled`, stalled > 0 && reapsText(), errored > 0 && plural(errored, "error")].filter(Boolean).join(" · "),
     };
   });
+  if (reaper.length > 0 && !nodes.qbit.missing) nodes.qbit.apps = [...nodes.qbit.apps, ...reaper]; // its card shows the reaper too
   const nasUsed = of(...DOWNLOADERS).find((a) => a.nas)?.nas?.used ?? 0;
   const toMove = here("dl").length;
   mk(

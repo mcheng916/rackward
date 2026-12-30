@@ -93,6 +93,8 @@ func Parse(raw collector.Raw) (*Snapshot, error) {
 			err = s.parseProwlarr(st, files)
 		case "qbittorrent":
 			err = s.parseQbit(st, files)
+		case "cleanuparr":
+			err = s.parseCleanuparr(st, files)
 		case "sabnzbd":
 			err = s.parseSab(st, files)
 		case "bazarr":

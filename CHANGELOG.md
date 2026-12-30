@@ -6,6 +6,11 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **Cleanuparr is a media app of its own.** It rides on the downloads card like FlareSolverr rides on the search card: how many stalled downloads it is watching, and when the next sweep can end
+  them — read from its own databases, opened read-only (decision 0191). Point it at the folder of those databases as Rackward can see it; a dry run says so instead of promising a countdown.
+
 ## v1.36.0 — 2026-12-31
 
 - **Rackward is on Discord:** a help forum, a place to show your setup, and a channel for trying new things on your own gear. [Join the server](https://discord.gg/JwuEU7hmTB).
