@@ -149,10 +149,9 @@ export function cards(m: Pick<MediaDTO, "apps" | "requests"> & Partial<Pick<Medi
   // A media server that takes requests itself, with no Radarr or Sonarr to pass them to, is one card: a second would be joined to nothing, but for a custom app that asks there.
   if (!on.has("ask") && !on.has("radarr") && !on.has("sonarr") && appsAt("seerr", m.apps).every((a) => isPlayer(a.kind))) on.delete("seerr");
   if (m.apps.some((a) => a.kind === "flaresolverr")) on.add("prowlarr"); // they share a card
-  // A custom app that only keeps the downloader company — a VPN carrying its traffic (decision 0191) — is a helper
-  // hung beside the downloads, not a requester; cleanuparr is one by its kind, and asks for no card of the ask.
+  // A custom app that only keeps the downloader company — a VPN carrying its traffic (decision 0191) — wraps the
+  // download card instead of standing on the journey, so it asks for no card and nothing on the ask one.
   const feed = feeders(m);
-  if (feed.size > 0) on.add("helper");
   if (!m.apps.some((a) => a.kind === "custom" && !feed.has(a.name))) on.delete("ask");
   if (on.has("qbit")) on.add("dl");
   for (const l of ["movies", "tv"] as const) {
@@ -197,6 +196,9 @@ export interface NodeView {
   apps: MediaAppDTO[];
   missing: boolean; // the kind isn't set up
   down: boolean;
+  /** VPNs carrying this app's traffic — gluetun in front of the downloader (decision 0191). Drawn as a frame around
+   * the card rather than as a card of its own: the tunnel is where the app lives, not a stop on its way. */
+  wrap?: { name: string; down: boolean }[];
 }
 
 export interface Tile {
@@ -443,7 +445,7 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
       };
     },
     false,
-    (all) => [...all.filter((x) => x.kind === "cleanuparr"), ...all.filter((x) => x.kind === "custom" && feed.has(x.name))],
+    (all) => all.filter((x) => x.kind === "cleanuparr"),
   );
   if (nodes.helper.apps.length === 1) nodes.helper.mark = initials(nodes.helper.name);
   else if (nodes.helper.apps.length > 1) {
@@ -453,6 +455,12 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
       nodes.helper.tone = "bad";
     }
     nodes.helper.title += ` (${nodes.helper.apps.map((x) => x.name + (x.status === "down" ? ": down" : "")).join(", ")})`;
+  }
+  // The tunnels in front of the downloader frame its card (decision 0191): they are where it lives, not a stop on the way.
+  const tunnels = of("custom").filter((a) => feed.has(a.name));
+  if (tunnels.length > 0 && !nodes.qbit.missing) {
+    nodes.qbit.wrap = tunnels.map((a) => ({ name: a.name, down: a.status === "down" }));
+    nodes.qbit.title += ` · carried by ${nodes.qbit.wrap.map((w) => w.name + (w.down ? " (down)" : "")).join(", ")}`;
   }
   const nasUsed = of(...DOWNLOADERS).find((a) => a.nas)?.nas?.used ?? 0;
   const toMove = here("dl").length;

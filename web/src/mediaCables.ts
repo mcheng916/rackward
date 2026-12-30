@@ -176,6 +176,10 @@ export function cables(plan: Layout): Cables {
   else x += CARD.w;
   if (!boxes.length) return { w: CARD.w, h: CARD.h, rows, boxes, parts: [], above: () => true };
 
+  // What watches the downloader hangs above its card, as the custom app hangs above the request card (decision 0191).
+  const q = boxes.find((b) => b.id === "qbit");
+  if (on.has("helper") && q) boxes.push({ id: "helper", x: q.x, y: q.y - ASK_GAP - MINI.h, w: MINI.w, h: MINI.h, lanes: [], mini: true });
+
   // A card on no cable of its own (Plex with nothing it plays, or only music beside Navidrome) sits in the middle, or below the others when that is taken.
   const hit = (a: Box, b: Box) => a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   for (const b of boxes) if (boxes.some((o) => hit(b, o)) && (!b.lanes.length || PLAYERS.includes(b.id))) b.y = Math.max(...boxes.map((o) => o.y + o.h)) + 16;

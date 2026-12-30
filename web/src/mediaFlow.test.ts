@@ -272,16 +272,30 @@ describe("a helper beside the downloads (decision 0191)", () => {
     apps, edges: edges.map(([from, to]) => ({ from, to, role: "", detail: "" })), requests: [], stages: [],
   });
 
-  it("hangs the reaper and the VPN on one card with one line to the downloads", () => {
+  it("hangs the reaper on a card of its own and wraps the downloader in its VPN", () => {
     const v = buildFlow(via([dl(), reaper([["reaper", "in 5h 15m"]]), vpn()]), null, NOW);
-    expect(v.nodes.helper.name).toBe("Helpers");
-    expect(v.nodes.helper.apps.map((a) => a.name)).toEqual(["cleanuparr", "gluetun"]);
+    expect(v.nodes.helper.name).toBe("Cleanuparr");
+    expect(v.nodes.helper.apps.map((a) => a.name)).toEqual(["cleanuparr"]);
     expect(v.nodes.helper.stat).toBe("reaps in 5h 15m");
     expect(v.layout.edges.some((e) => e.id === "helper-qbit" && e.to === "qbit")).toBe(true);
+    expect(v.nodes.qbit.wrap).toEqual([{ name: "gluetun", down: false }]);
     // the download card speaks only for itself, and the VPN isn't pretending to be a requester
     expect(v.nodes.qbit.badge).toBeUndefined();
     expect(v.layout.on.has("ask")).toBe(false);
     expect(cards(via([dl(), reaper([]), vpn()]), null).has("helper")).toBe(true);
+  });
+
+  it("draws the reaper's card in all three views, above the downloads", () => {
+    const v = buildFlow(via([dl(), reaper([["reaper", "in 1h"]])], []), null, NOW);
+    const c = cables(v.layout);
+    const cb = c.boxes.find((b) => b.id === "helper");
+    const qb = c.boxes.find((b) => b.id === "qbit");
+    expect(cb && qb && cb.y + cb.h <= qb.y).toBe(true);
+    const t = tracks(v.layout);
+    const ts = t.stops.find((s) => s.id === "helper");
+    const tq = t.stops.find((s) => s.id === "qbit");
+    expect(ts && tq && ts.y + ts.h <= tq.y).toBe(true);
+    expect(v.layout.pos.helper).toBeTruthy();
   });
 
   it("says dry run and the reaper's own states on the helper, not on the downloader", () => {
@@ -299,22 +313,21 @@ describe("a helper beside the downloads (decision 0191)", () => {
     expect(v.nodes.qbit.badge?.text).toBe("2 stalled"); // the countdown rides on the helper's card, not here
   });
 
-  it("names the helper that is down when the rest are up", () => {
+  it("reddens the wrapper when the tunnel is down", () => {
     const v = buildFlow(via([dl(), reaper([["reaper", "in 1h"]]), vpn({ status: "down", health: "down" })]), null, NOW);
-    expect(v.nodes.helper.stat).toBe("gluetun down");
-    expect(v.nodes.helper.tone).toBe("bad");
+    expect(v.nodes.qbit.wrap).toEqual([{ name: "gluetun", down: true }]);
+    expect(v.nodes.qbit.title).toContain("gluetun (down)");
   });
 
-  it("keeps a custom that asks on the ask card and takes only the feeder", () => {
+  it("keeps a custom that asks on the ask card and wraps only the feeder", () => {
     const bot = app("custom", [], { name: "Discord bot" });
     const m = via([bot, dl(), vpn()], [["gluetun", "qBittorrent"], ["Discord bot", "seerr"]]);
     m.apps.push(app("seerr", [], { takes_requests: true }));
     const v = buildFlow(m, null, NOW);
     expect(v.nodes.ask.apps.map((a) => a.name)).toEqual(["Discord bot"]);
-    expect(v.nodes.helper.apps.map((a) => a.name)).toEqual(["gluetun"]);
-    expect(v.nodes.helper.name).toBe("gluetun");
+    expect(v.layout.on.has("helper")).toBe(false); // no reaper, nothing to hang: the VPN only wraps
+    expect(v.nodes.qbit.wrap).toEqual([{ name: "gluetun", down: false }]);
     expect(v.layout.edges.some((e) => e.id === "ask-seerr")).toBe(true);
-    expect(v.layout.edges.some((e) => e.id === "helper-qbit")).toBe(true);
   });
 });
 

@@ -101,11 +101,19 @@ export function tracks(plan: Layout): Tracks {
   const hit = (a: Stop, b: Stop) => a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   for (const s of stops) if (!s.lanes.length && (stops.some((o) => hit(s, o)) || rows.some((l) => y[l] > s.y && y[l] < s.y + s.h))) s.y = Math.max(...stops.map((o) => o.y + o.h)) + 16;
   const at = (id: NodeId) => stops.find((s) => s.id === id)!;
-  // A custom app sits above the app it sends requests to, and the rest moves down where there is no room for it.
+  // A custom app sits above the app it sends requests to, and the reaper above the downloads it watches (decision 0191);
+  // anything hanging off the top moves the whole diagram down.
   if (on.has("ask") && on.has("seerr")) {
     const s = at("seerr");
     stops.push({ id: "ask", x: s.x, y: s.y - ASK_GAP - MINI.h, w: s.w, h: MINI.h, lanes: [], tall: false });
-    const down = Math.max(0, TOP - at("ask").y);
+  }
+  if (on.has("helper") && stops.some((s) => s.id === "qbit")) {
+    const s = at("qbit");
+    stops.push({ id: "helper", x: s.x, y: s.y - ASK_GAP - MINI.h, w: MINI.w, h: MINI.h, lanes: [], tall: false });
+  }
+  const hung = stops.filter((s) => s.id === "ask" || s.id === "helper");
+  const down = hung.length ? Math.max(0, TOP - Math.min(...hung.map((s) => s.y))) : 0;
+  if (down > 0) {
     for (const q of stops) {
       q.y += down;
       if (q.head !== undefined) q.head += down;

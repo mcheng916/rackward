@@ -5547,6 +5547,34 @@ tr.fpe-over {
   border-color: var(--down);
   background: color-mix(in srgb, var(--down) 7%, var(--panel));
 }
+/* a VPN in front of the downloader wraps its card (decision 0191): the frame is the tunnel, its rim names it */
+.mf-wrap {
+  position: absolute;
+  inset: -7px;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 20px;
+  pointer-events: none;
+}
+.mf-wrap em {
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  line-height: 15px;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 7px;
+}
+.mf-wrap.bad {
+  border-color: var(--down);
+}
+.mf-wrap.bad em {
+  color: var(--down);
+}
 .mf-mark {
   flex: none;
   width: 36px;

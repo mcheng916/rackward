@@ -8,9 +8,10 @@ source carries; set it to the new number with the release's section.
 
 ## Unreleased
 
-- **Cleanuparr is a media app of its own**, on a helper card beside the downloads with one short line to them: how many stalled downloads it is watching, and when the next sweep can end
-  them — read from its own databases, opened read-only (decision 0191). Point it at the folder of those databases as Rackward can see it; a dry run says so instead of promising a countdown.
-  A VPN in front of the downloader (a custom app that only feeds it, like gluetun) hangs on the same card instead of pretending to be a requester, and the download card carries only its own news again.
+- **Cleanuparr is a media app of its own**, a card hanging above the downloads in all three views: how many stalled downloads it is watching, and when the next sweep can end them — read from
+  its own databases, opened read-only (decision 0191). Point it at the folder of those databases as Rackward can see it; a dry run says so instead of promising a countdown.
+  A VPN in front of the downloader (gluetun) now **wraps the download card in a frame named for the tunnel** — red when the tunnel is down — instead of posing as a requester, and the download
+  card carries only its own news again.
 
 ## v1.36.0 — 2026-12-31
 

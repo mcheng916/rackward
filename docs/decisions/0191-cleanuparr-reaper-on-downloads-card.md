@@ -10,11 +10,12 @@ downloads it was watching, when it will act, or that the strikes are readable at
 The first cut folded its words onto the downloads card, and the card ended up carrying the downloader's speed, queue, stalls and another app's countdown at once — more than anyone reads.
 
 ## Decision
-- **Cleanuparr is a media kind**, not a journey stop: it carries no requests of its own. It stands on a **helper card** next to the downloads, joined by one short grey line — the tier FileFlows
-  and Bazarr already hang on: what watches a station says so on its own card and with a cable, not with more text on the station's.
-- **The helper card is shared with the VPN in front of the downloader.** A custom app whose edges only feed a downloader — gluetun carrying qBittorrent's traffic — is a *feeder*: it is no longer
-  a requester (decision 0134's custom app keeps its ask card only when it asks somewhere), it joins cleanuparr's card, and it can no longer be mistaken for a failing request connection.
-- **The download card speaks only for itself**: `3 downloading · ↓ 559 KiB/s` and, when it matters, `2 stalled`. The countdown and the dry run belong to the helper's card.
+- **Cleanuparr is a media kind**, not a journey stop: it carries no requests of its own. It stands on **a card of its own, hanging above the downloads card** in all three views, joined there —
+  what watches a station says so on its own card and with a short line (`helps`), not with more text on the station's.
+- **The VPN in front of the downloader wraps its card.** A custom app whose edges only feed a downloader — gluetun carrying qBittorrent's traffic — is a *tunnel*: the download card is drawn
+  inside a frame named for it, red when the tunnel is down. It is no longer a requester (decision 0134's custom app keeps its ask card only when it asks somewhere), so it can never be mistaken
+  for a failing request connection — and a wrapper is where the app lives, not a stop on its way.
+- **The download card speaks only for itself**: `3 downloading · ↓ 559 KiB/s` and, when it matters, `2 stalled`. The countdown and the dry run belong to the reaper's card.
 - **What it reports comes from its own databases, read open read-only**: the strikes from one, the reap plan (max strikes, how often the cleaner runs) from the other. The folder is a new `db`
   setting, spelled as Rackward itself can see it — the same argument as a watcher's path — so Rackward needs the folder mounted into its own container, read-only, and nothing else of the reaper's.
 - **Only its health comes over the address.** The `db` setting belongs to cleanuparr alone; a cleanuparr without one only loses its numbers, not its dot.
@@ -22,11 +23,11 @@ The first cut folded its words onto the downloads card, and the card ended up ca
 - **The wait is counted in sweeps, not hours**: strikes are added on a schedule, so the promise is when the next sweep can end them — never later than the real thing.
 
 ## Not done, and why
-- **A kind for gluetun.** It has no strikes to report — its whole story is whether it answers, which is what a custom app already says. It stays one (0134), rendered as a helper; Influence says what dies with it.
+- **A kind for gluetun.** It has no strikes to report — its whole story is whether it answers, which is what a custom app already says. It stays one (0134), drawn as the wrapper; Influence says what dies with it.
 - **Reading the reaper's log.** Rackward could count what it has removed this week; the databases keep no such history worth the query yet.
 - **Retrying on the user's behalf.** Rackward reads; acting stays cleanuparr's.
 
 ## Consequences
 - `media_source` gains a `db` column, and an edit of it refetches at once.
 - A cleanuparr whose databases sit on the NAS but not in Rackward's mount shows `unchecked`, which says exactly what is missing.
-- A stall is legible across two cards and a line: qBittorrent counts it, the helper's card says when cleanuparr ends it, Influence says the VPN carries it.
+- A stall is legible across two cards: qBittorrent counts it, the reaper's card says when the next sweep ends it, and the frame around the downloads says which VPN carries it.
