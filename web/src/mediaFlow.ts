@@ -16,7 +16,7 @@ export type Trace = "done" | "now" | "stuck" | "todo" | "off";
 export const STEPS: { title: string; nodes: NodeId[] }[] = [
   { title: "Ask", nodes: ["ask", "seerr"] },
   { title: "Find", nodes: ["radarr", "sonarr", "lidarr", "chaptarr", "prowlarr"] },
-  { title: "Download", nodes: ["qbit", "dl"] },
+  { title: "Download", nodes: ["helper", "qbit", "dl"] },
   { title: "Store", nodes: ["movies", "tv", "music", "books", "ff", "subs"] },
   { title: "Play", nodes: ["plex", "navi", "abs"] },
 ];
@@ -30,6 +30,7 @@ export const KIND: Partial<Record<NodeId, string>> = {
   lidarr: "lidarr",
   chaptarr: "chaptarr",
   prowlarr: "prowlarr",
+  helper: "cleanuparr", // the card's lead kind; feeder customs join it by hand (decision 0191)
   qbit: "qbittorrent",
   ff: "fileflows",
   subs: "bazarr",
@@ -64,6 +65,7 @@ export function cardName(id: NodeId, apps: Pick<MediaAppDTO, "name" | "kind" | "
   }
   if (id === "ask" && apps.filter((a) => a.kind === "custom").length > 1) return "Custom apps";
   if (id === "qbit" && apps.filter((a) => isDownloader(a.kind)).length > 1) return "Downloaders";
+  if (id === "helper" && apps.length > 1) return "Helpers";
   const servers = new Set(apps.filter((a) => isPlayer(a.kind)).map((a) => a.kind)).size;
   if (id === "plex" && servers > 0) return servers > 2 ? "Media servers" : serverName(apps);
   return BRAND[id].name;
@@ -78,6 +80,7 @@ export const BRAND: Record<NodeId, { color: string; mark: string; name: string }
   lidarr: app("lidarr"),
   chaptarr: app("chaptarr"),
   prowlarr: app("prowlarr"),
+  helper: { color: "#94a3b8", mark: "✚", name: "Helpers" },
   qbit: { color: app("qbit").color, mark: "↓", name: "Download client" },
   dl: { color: "#7d8fb8", mark: "DL", name: "Downloads" },
   movies: { color: "#f5b544", mark: "MV", name: "Movies" },
@@ -140,13 +143,17 @@ export function at(r: MediaRequestDTO, on: ReadonlySet<NodeId> = ALL): NodeId {
 
 /** The cards to draw: the apps that are set up, the download folder with a download client, and a folder for each
  * kind of title that is looked after or in the library. */
-export function cards(m: Pick<MediaDTO, "apps" | "requests">, lib: FlowLibrary): Set<NodeId> {
+export function cards(m: Pick<MediaDTO, "apps" | "requests"> & Partial<Pick<MediaDTO, "edges">>, lib: FlowLibrary): Set<NodeId> {
   const on = new Set<NodeId>();
   for (const id of Object.keys(KIND) as NodeId[]) if (appsAt(id, m.apps).length > 0) on.add(id);
   // A media server that takes requests itself, with no Radarr or Sonarr to pass them to, is one card: a second would be joined to nothing, but for a custom app that asks there.
   if (!on.has("ask") && !on.has("radarr") && !on.has("sonarr") && appsAt("seerr", m.apps).every((a) => isPlayer(a.kind))) on.delete("seerr");
   if (m.apps.some((a) => a.kind === "flaresolverr")) on.add("prowlarr"); // they share a card
-  if (m.apps.some((a) => a.kind === "cleanuparr")) on.add("qbit"); // the reaper shares the downloads card (decision 0191)
+  // A custom app that only keeps the downloader company — a VPN carrying its traffic (decision 0191) — is a helper
+  // hung beside the downloads, not a requester; cleanuparr is one by its kind, and asks for no card of the ask.
+  const feed = feeders(m);
+  if (feed.size > 0) on.add("helper");
+  if (!m.apps.some((a) => a.kind === "custom" && !feed.has(a.name))) on.delete("ask");
   if (on.has("qbit")) on.add("dl");
   for (const l of ["movies", "tv"] as const) {
     const titles = (lib?.apps ?? []).some((a) => isPlayer(a.kind) && (a[l === "movies" ? "movies" : "shows"]?.titles ?? 0) > 0);
@@ -155,6 +162,25 @@ export function cards(m: Pick<MediaDTO, "apps" | "requests">, lib: FlowLibrary):
   if (on.has("lidarr") || on.has("navi") || m.apps.some((a) => a.music)) on.add("music");
   if (on.has("chaptarr") || on.has("abs")) on.add("books");
   return on;
+}
+
+/** The custom apps that only feed the downloader — a VPN in front of it, say (decision 0191): their traffic serves
+ * the downloads, they place no requests, so they hang on the helper card instead of the ask one. A custom that asks
+ * as well stays a requester. */
+export function feeders(m: Pick<MediaDTO, "apps"> & Partial<Pick<MediaDTO, "edges">>): Set<string> {
+  const edges = m.edges ?? []; // some callers hand over just the apps
+  const dls = new Set(appsAt("qbit", m.apps).map((a) => a.name));
+  const askers = new Set(appsAt("seerr", m.apps).map((a) => a.name));
+  return new Set(
+    m.apps
+      .filter(
+        (a) =>
+          a.kind === "custom" &&
+          edges.some((e) => e.from === a.name && dls.has(e.to)) &&
+          !edges.some((e) => e.from === a.name && askers.has(e.to)),
+      )
+      .map((a) => a.name),
+  );
 }
 
 export interface NodeView {
@@ -294,8 +320,7 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
   const on = cards(m, lib);
   const names = [...new Set(players.map((a) => KINDS[a.kind]!.name))];
   const asks = m.edges.some((e) => of("custom").some((a) => a.name === e.from) && appsAt("seerr", m.apps).some((a) => a.name === e.to));
-  // A custom app that sends to a downloader (gluetun, decision 0134) is a feeder, not a requester: "not connected" would read as an alarm about a VPN that is fine.
-  const allFeed = of("custom").length > 0 && of("custom").every((a) => m.edges.some((e) => e.from === a.name && appsAt("qbit", m.apps).some((x) => x.name === e.to)));
+  const feed = feeders(m); // the customs that only feed the downloader (decision 0191)
   const plan = layout(on, {
     searches: of("prowlarr").length > 0,
     asks,
@@ -314,8 +339,8 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
   const nodes = {} as Record<NodeId, NodeView>;
 
   type Says = Pick<NodeView, "stat" | "tone"> & { role?: string; bad?: string; warn?: string };
-  const mk = (id: NodeId, role: string, f: (apps: MediaAppDTO[]) => Says, folder = false): void => {
-    const apps = appsAt(id, m.apps);
+  const mk = (id: NodeId, role: string, f: (apps: MediaAppDTO[]) => Says, folder = false, sel?: (apps: MediaAppDTO[]) => MediaAppDTO[]): void => {
+    const apps = sel ? sel(m.apps) : appsAt(id, m.apps);
     const down = apps.some((a) => a.status === "down");
     const missing = !folder && apps.length === 0;
     const name = apps.length === 1 ? appName(apps[0]!.name, apps[0]!.kind) : cardName(id, missing ? [] : apps);
@@ -327,11 +352,17 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
     nodes[id] = { id, name, color: b.color, mark: b.mark, role: x.role ?? role, stat: x.stat, tone: x.tone, badge, title: `${name}: ${says}`, apps, missing, down };
   };
 
-  mk("ask", "Sends requests", (a) => ({
-    stat: a.every((x) => x.unchecked) ? "not checked" : "up",
-    tone: a.every((x) => x.unchecked) ? "quiet" : "ok",
-    warn: !asks && allFeed ? "" : !asks ? "not connected" : a.some((x) => x.issues.some((i) => i.level === "warning")) ? "needs a look" : "",
-  }));
+  mk(
+    "ask",
+    "Sends requests",
+    (a) => ({
+      stat: a.every((x) => x.unchecked) ? "not checked" : "up",
+      tone: a.every((x) => x.unchecked) ? "quiet" : "ok",
+      warn: !asks ? "not connected" : a.some((x) => x.issues.some((i) => i.level === "warning")) ? "needs a look" : "",
+    }),
+    false,
+    (all) => all.filter((x) => x.kind === "custom" && !feed.has(x.name)),
+  );
   if (nodes.ask.apps.length === 1) nodes.ask.mark = initials(nodes.ask.name);
   else if (nodes.ask.apps.length > 1) {
     const off = nodes.ask.apps.filter((a) => a.status === "down").length;
@@ -378,14 +409,6 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
     const says = { role: "Helps the indexers", stat: down ? "down" : "running", tone: (down ? "bad" : "ok") as Tone };
     nodes.prowlarr = { ...nodes.prowlarr, ...b, ...says, title: `${b.name}: ${says.role} · ${says.stat}`, apps: flare, missing: false, down };
   }
-  // cleanuparr (decision 0191): it strikes the stalled and removes them in time, so its countdown rides on the downloads card.
-  const reaper = of("cleanuparr");
-  const reapsText = () => {
-    if (reaper.length === 0) return "";
-    if (reaper.some((x) => x.status === "down")) return "cleanuparr down";
-    const v = reaper.flatMap((x) => x.stats.filter((s) => s.label === "reaper").map((s) => s.value))[0] ?? "";
-    return v === "" ? "" : v === "dry run" ? "cleanuparr dry run" : `cleanuparr reaps ${v}`;
-  };
   mk("qbit", "Downloads them", (a) => {
     const stalled = stat(a, "stalled") ?? 0;
     const errored = stat(a, "errored") ?? 0;
@@ -399,11 +422,38 @@ export function buildFlow(m: MediaDTO, lib: FlowLibrary, now = Date.now()): Flow
       role: dl > 0 ? `${dl} downloading` : undefined,
       stat: dl > 0 ? `↓ ${speeds.length ? sumSpeeds(speeds) : "active"}` : unpacking > 0 ? `${unpacking} unpacking` : queue > 0 ? `${queue} in queue` : "idle",
       tone: dl > 0 || unpacking > 0 || queue > 0 ? "info" : "quiet",
-      warn: paused ? "paused" : reaper.length > 0 && reaper[0]!.unchecked ? "cleanuparr unchecked" : "",
-      bad: [stalled > 0 && `${stalled} stalled`, stalled > 0 && reapsText(), errored > 0 && plural(errored, "error")].filter(Boolean).join(" · "),
+      warn: paused ? "paused" : "",
+      bad: [stalled > 0 && `${stalled} stalled`, errored > 0 && plural(errored, "error")].filter(Boolean).join(" · "),
     };
   });
-  if (reaper.length > 0 && !nodes.qbit.missing) nodes.qbit.apps = [...nodes.qbit.apps, ...reaper]; // its card shows the reaper too
+  // The helper card (decision 0191): cleanuparr and any VPN in front of the downloader speak for themselves on a
+  // card of their own, one short line from the downloads — so the download card only ever carries its own news.
+  mk(
+    "helper",
+    "Watches the downloads",
+    (a) => {
+      const reap = a.filter((x) => x.kind === "cleanuparr");
+      const unchecked = reap.length > 0 && reap.every((x) => x.unchecked);
+      const v = reap.flatMap((x) => x.stats.filter((s) => s.label === "reaper").map((s) => s.value))[0] ?? "";
+      const dry = v === "dry run";
+      return {
+        stat: unchecked ? "not checked" : dry ? "dry run" : v !== "" ? `reaps ${v}` : a.length > 1 ? "all up" : "up",
+        tone: unchecked || dry ? ("warn" as Tone) : ("ok" as Tone),
+        warn: dry ? "counts, not reaps" : unchecked ? "no databases" : "",
+      };
+    },
+    false,
+    (all) => [...all.filter((x) => x.kind === "cleanuparr"), ...all.filter((x) => x.kind === "custom" && feed.has(x.name))],
+  );
+  if (nodes.helper.apps.length === 1) nodes.helper.mark = initials(nodes.helper.name);
+  else if (nodes.helper.apps.length > 1) {
+    const off = nodes.helper.apps.filter((x) => x.status === "down");
+    if (off.length > 0 && off.length < nodes.helper.apps.length) {
+      nodes.helper.stat = `${off[0]!.name} down`;
+      nodes.helper.tone = "bad";
+    }
+    nodes.helper.title += ` (${nodes.helper.apps.map((x) => x.name + (x.status === "down" ? ": down" : "")).join(", ")})`;
+  }
   const nasUsed = of(...DOWNLOADERS).find((a) => a.nas)?.nas?.used ?? 0;
   const toMove = here("dl").length;
   mk(

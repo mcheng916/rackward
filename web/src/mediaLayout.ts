@@ -3,7 +3,7 @@
 // the cards show, MediaFlowView.tsx draws them.
 
 export type Lane = "movies" | "tv" | "music" | "books";
-export type NodeId = "ask" | "seerr" | "radarr" | "sonarr" | "lidarr" | "chaptarr" | "prowlarr" | "qbit" | "dl" | Lane | "ff" | "subs" | "plex" | "navi" | "abs";
+export type NodeId = "ask" | "seerr" | "radarr" | "sonarr" | "lidarr" | "chaptarr" | "prowlarr" | "helper" | "qbit" | "dl" | Lane | "ff" | "subs" | "plex" | "navi" | "abs";
 /** A line's colour: its lane's, FileFlows' green, Bazarr's violet, the media server's yellow or grey. */
 export type Ink = Lane | "ff" | "subs" | "plex" | "grey";
 
@@ -53,7 +53,7 @@ const APP: Record<Lane, string> = { movies: "Radarr", tv: "Sonarr", music: "Lida
 /** The lanes with a player of their own at their end (decisions 0098, 0100). Seerr, FileFlows and Bazarr have nothing to do with them. */
 export const OWN: Partial<Record<Lane, { node: NodeId; scans: string }>> = { music: { node: "navi", scans: "Navidrome scans" }, books: { node: "abs", scans: "Audiobookshelf scans" } };
 /** Left to right. Cards in one column are above each other: the lanes' at the top and bottom, the others between. */
-export const COLUMNS: NodeId[][] = [["ask"], ["seerr"], ["radarr", "sonarr", "lidarr", "chaptarr"], ["prowlarr"], ["qbit"], ["dl"], ["movies", "tv", "music", "books", "ff"], ["subs"], ["plex", "navi", "abs"]];
+export const COLUMNS: NodeId[][] = [["ask"], ["seerr"], ["radarr", "sonarr", "lidarr", "chaptarr"], ["prowlarr"], ["helper"], ["qbit"], ["dl"], ["movies", "tv", "music", "books", "ff"], ["subs"], ["plex", "navi", "abs"]];
 export const ALL: ReadonlySet<NodeId> = new Set(COLUMNS.flat());
 
 export interface Lacks {
@@ -248,6 +248,10 @@ export function layout(on: ReadonlySet<NodeId>, { searches = true, asks = true, 
   if (has("ask") && has("seerr") && asks) edges.push({ id: "ask-seerr", from: "ask", to: "seerr", ink: "grey", pts: [[right("ask"), top + 44], [left("seerr") - 2, top + 44]], label: "", at: { x: right("ask"), y: top + 22, w: ASKS } });
   if (has("qbit") && has("dl"))
     edges.push({ id: "qbit-dl", from: "qbit", to: "dl", ink: "grey", pts: [[right("qbit"), top + 44], [left("dl") - 2, top + 44]], label: "saves", at: { x: right("qbit") - 2, y: top + 22, w: left("dl") - right("qbit"), align: "center" } });
+  // What watches the downloader shares its neighbour's column and says so with one short grey line: the download
+  // card keeps only its own news, the helper's words live on its own card (decision 0191).
+  if (has("helper") && has("qbit"))
+    edges.push({ id: "helper-qbit", from: "helper", to: "qbit", ink: "grey", pts: [[right("helper"), top + 44], [left("qbit") - 2, top + 44]], label: "helps", at: { x: right("helper") - 2, y: top + 22, w: left("qbit") - right("helper"), align: "center" } });
 
   return { on, w, h, pos, edges, lanes: lanes.map((id) => ({ id, x: laneX(id), y: laneY(id), w: w - laneX(id), h: LANE_H, title: titles[id] })) };
 }

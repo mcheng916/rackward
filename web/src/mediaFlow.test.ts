@@ -264,6 +264,60 @@ describe("a custom app", () => {
   });
 });
 
+describe("a helper beside the downloads (decision 0191)", () => {
+  const dl = (extra: Partial<MediaAppDTO> = {}) => app("qbittorrent", [], { name: "qBittorrent", ...extra });
+  const reaper = (stats: [string, string][], extra: Partial<MediaAppDTO> = {}) => app("cleanuparr", stats, { name: "cleanuparr", ...extra });
+  const vpn = (extra: Partial<MediaAppDTO> = {}) => app("custom", [], { name: "gluetun", ...extra });
+  const via = (apps: MediaAppDTO[], edges: [string, string][] = [["gluetun", "qBittorrent"]]): MediaDTO => ({
+    apps, edges: edges.map(([from, to]) => ({ from, to, role: "", detail: "" })), requests: [], stages: [],
+  });
+
+  it("hangs the reaper and the VPN on one card with one line to the downloads", () => {
+    const v = buildFlow(via([dl(), reaper([["reaper", "in 5h 15m"]]), vpn()]), null, NOW);
+    expect(v.nodes.helper.name).toBe("Helpers");
+    expect(v.nodes.helper.apps.map((a) => a.name)).toEqual(["cleanuparr", "gluetun"]);
+    expect(v.nodes.helper.stat).toBe("reaps in 5h 15m");
+    expect(v.layout.edges.some((e) => e.id === "helper-qbit" && e.to === "qbit")).toBe(true);
+    // the download card speaks only for itself, and the VPN isn't pretending to be a requester
+    expect(v.nodes.qbit.badge).toBeUndefined();
+    expect(v.layout.on.has("ask")).toBe(false);
+    expect(cards(via([dl(), reaper([]), vpn()]), null).has("helper")).toBe(true);
+  });
+
+  it("says dry run and the reaper's own states on the helper, not on the downloader", () => {
+    const dry = buildFlow(via([dl(), reaper([["reaper", "dry run"]])], []), null, NOW);
+    expect(dry.nodes.helper).toMatchObject({ name: "Cleanuparr", stat: "dry run", tone: "warn" });
+    expect(dry.nodes.helper.badge?.text).toBe("counts, not reaps");
+    const un = buildFlow(via([dl(), reaper([], { unchecked: true })], []), null, NOW);
+    expect(un.nodes.helper.badge?.text).toBe("no databases");
+    expect(un.nodes.qbit.badge).toBeUndefined();
+  });
+
+  it("leaves the download card to its own news", () => {
+    const stalled = app("qbittorrent", [["stalled", "2"]], { name: "qBittorrent" });
+    const v = buildFlow(via([stalled, reaper([["reaper", "dry run"]])], []), null, NOW);
+    expect(v.nodes.qbit.badge?.text).toBe("2 stalled"); // the countdown rides on the helper's card, not here
+  });
+
+  it("names the helper that is down when the rest are up", () => {
+    const v = buildFlow(via([dl(), reaper([["reaper", "in 1h"]]), vpn({ status: "down", health: "down" })]), null, NOW);
+    expect(v.nodes.helper.stat).toBe("gluetun down");
+    expect(v.nodes.helper.tone).toBe("bad");
+  });
+
+  it("keeps a custom that asks on the ask card and takes only the feeder", () => {
+    const bot = app("custom", [], { name: "Discord bot" });
+    const m = via([bot, dl(), vpn()], [["gluetun", "qBittorrent"], ["Discord bot", "seerr"]]);
+    m.apps.push(app("seerr", [], { takes_requests: true }));
+    const v = buildFlow(m, null, NOW);
+    expect(v.nodes.ask.apps.map((a) => a.name)).toEqual(["Discord bot"]);
+    expect(v.nodes.helper.apps.map((a) => a.name)).toEqual(["gluetun"]);
+    expect(v.nodes.helper.name).toBe("gluetun");
+    expect(v.layout.edges.some((e) => e.id === "ask-seerr")).toBe(true);
+    expect(v.layout.edges.some((e) => e.id === "helper-qbit")).toBe(true);
+  });
+});
+
 // A media server that takes requests itself (decision 0127).
 describe("requests made in Tofa", () => {
   const tofa = (extra: Partial<MediaAppDTO> = {}) => app("tofa", [["playing", "1"], ["requests", "3"], ["waiting for approval", "2"]], { takes_requests: true, ...extra });
