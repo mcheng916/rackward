@@ -40,6 +40,20 @@ export function appIcons(apps: MediaAppDTO[], tiles: HomeTile[]): Record<string,
   return out;
 }
 
+/** Docker DNS names exist only on the machine Rackward reads from: a browser has no idea what `gluetun` is.
+ * Send those to the same port on whatever host serves this page — the dashboard and the apps share a box. */
+export function browserish(u: string): string {
+  try {
+    const x = new URL(u);
+    const here = typeof location === "undefined" ? "" : location.hostname;
+    if (!/^https?:$/.test(x.protocol) || !here || x.hostname === here || x.hostname.includes(".")) return u;
+    x.hostname = here;
+    return x.toString().replace(/\/$/, "");
+  } catch {
+    return u;
+  }
+}
+
 /** The address to open a page of each app at, by its name: the one its Home card uses when that card is this app
  * (a name behind a proxy, say), else the one Rackward reads it at. */
 export function appLinks(apps: MediaAppDTO[], tiles: HomeTile[]): Record<string, (path?: string) => string> {
@@ -58,7 +72,7 @@ export function appLinks(apps: MediaAppDTO[], tiles: HomeTile[]): Record<string,
         /* an address that doesn't parse: the app's own */
       }
     }
-    out[a.name] = (path = "") => (path || !card ? base + path : card.url);
+    out[a.name] = (path = "") => browserish(path || !card ? base + path : card.url);
   }
   return out;
 }

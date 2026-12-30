@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { HomeTile, MediaAppDTO } from "./api";
 import { appIcons, appLinks } from "./mediaIcons";
 import { initials } from "./mediaNames";
@@ -54,5 +54,15 @@ describe("appLinks", () => {
     const got = appLinks(apps, [tile({ app: "radarr", url: "https://radarr.example.com/" })]);
     expect(got["radarr"]!("/movie/1")).toBe("http://10.0.0.5:7878/movie/1");
     expect(got["radarr-2"]!()).toBe("http://10.0.0.6:7878");
+  });
+  it("sends a docker DNS name to the page's own host, where the browser can land", () => {
+    vi.stubGlobal("location", { hostname: "nas.taild206b5.ts.net" });
+    try {
+      const got = appLinks([app("qbittorrent", "qbittorrent", "http://gluetun:8091")], []);
+      expect(got["qbittorrent"]!()).toBe("http://nas.taild206b5.ts.net:8091");
+      expect(got["qbittorrent"]!("/login")).toBe("http://nas.taild206b5.ts.net:8091/login");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

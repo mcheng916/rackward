@@ -5575,6 +5575,10 @@ tr.fpe-over {
 .mf-wrap.bad em {
   color: var(--down);
 }
+.mf-wrap em b.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
 .mf-mark {
   flex: none;
   width: 36px;

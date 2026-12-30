@@ -24,6 +24,7 @@ The first cut folded its words onto the downloads card, and the card ended up ca
 
 ## Not done, and why
 - **A kind for gluetun.** It has no strikes to report — its whole story is whether it answers, which is what a custom app already says. It stays one (0134), drawn as the wrapper; Influence says what dies with it.
+  - *Amended 2026-12-30:* custom could only say "something answers at :8000" — the control server answers even with the tunnel down. Gluetun is now a kind of its own: it reads `GET /v1/vpn/status` and `GET /v1/publicip/ip` (GET-only apikey role in Gluetun's `auth/config.toml`) and its `vpn`/`exit` stats ride the frame — `gluetun · United States` when up, red `gluetun down` with the reason in the tooltip when the container lives but the tunnel does not. The frame goes round the whole card even when the card is tall (Tracks drew it round the head only), the place name rides in the same green a good stat wears, and Open on an app named only inside docker (`http://gluetun:8091`) lands on the host serving the page — a browser has no idea what `gluetun` is.
 - **Reading the reaper's log.** Rackward could count what it has removed this week; the databases keep no such history worth the query yet.
 - **Retrying on the user's behalf.** Rackward reads; acting stays cleanuparr's.
 

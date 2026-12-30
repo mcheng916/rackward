@@ -92,13 +92,25 @@ export function Node({ n, trace, icon, open, placed, cls, head, badge = true, on
         <span className="mf-role">{n.role}</span>
         <span className={`mf-stat tone-${n.tone}`}>{n.stat}</span>
       </span>
-      {n.wrap && n.wrap.length > 0 && (
-        <span className={`mf-wrap ${n.wrap.some((w) => w.down) ? "bad" : ""}`} aria-hidden="true">
-          <em>{n.wrap.map((w) => (w.down ? `${w.name} down` : w.stat ? `${w.name} · ${w.stat}` : w.name)).join(" + ")}</em>
-        </span>
-      )}
     </>
   );
+  // The frame goes round the WHOLE card — on a tall card the face sits in a positioned head, which would otherwise
+  // become the frame's anchor and cut the card in half.
+  const wrap =
+    n.wrap && n.wrap.length > 0 ? (
+      <span className={`mf-wrap ${n.wrap.some((w) => w.down) ? "bad" : ""}`} aria-hidden="true">
+        <em>
+          {n.wrap.map((w, i) => (
+            <span key={w.name}>
+              {i > 0 ? " + " : ""}
+              {w.down ? `${w.name} down` : w.stat ? <>{w.name}
+                <b className="ok">{` · ${w.stat}`}</b>
+              </> : w.name}
+            </span>
+          ))}
+        </em>
+      </span>
+    ) : null;
   return (
     <button
       type="button"
@@ -111,11 +123,8 @@ export function Node({ n, trace, icon, open, placed, cls, head, badge = true, on
       aria-label={n.title}
       aria-expanded={n.apps.length > 0 ? open : undefined}
     >
-      {head === undefined ? face : (
-        <span className="tk-head" style={{ top: head }}>
-          {face}
-        </span>
-      )}
+      {head === undefined ? face : <span className="tk-head" style={{ top: head }}>{face}</span>}
+      {wrap}
       {badge && n.badge && <span className={`mf-badge tone-${n.badge.tone}`}>{n.badge.text}</span>}
     </button>
   );
