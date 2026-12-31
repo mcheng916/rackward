@@ -591,6 +591,8 @@ var guests = []guest{
 	{112, model.GuestLXC, "recyclarr", "10.10.1.42", nil, 0, ""},
 	{113, model.GuestLXC, "immich", "10.10.1.43", []port{{n: 2283}}, 2283, ""},
 	{114, model.GuestLXC, "actualbudget", "10.10.1.44", []port{{n: 5006}}, 5006, ""},
+	{115, model.GuestLXC, "gluetun", "10.10.1.45", []port{{n: 8000}}, 0, ""},
+	{116, model.GuestLXC, "cleanuparr", "10.10.1.46", []port{{n: 11011}}, 11011, ""},
 	{201, model.GuestVM, "homeauto-01", "10.10.1.21", []port{ssh, {n: 8123}}, 8123, "Home Assistant OS"},
 	{202, model.GuestVM, "build-01", "10.10.1.22", []port{ssh}, 0, ""},
 	{203, model.GuestVM, "win-test", "", nil, 0, "Windows 11"},

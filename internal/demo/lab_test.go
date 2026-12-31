@@ -117,9 +117,9 @@ func TestTopology(t *testing.T) {
 			}
 		}
 	}
-	// 23 Proxmox guests + 6 containers on monitor-01's Docker (M14), which merges into that LXC, + 3 apps on the NAS.
-	if guests != 32 {
-		t.Errorf("guests: %d, want 32", guests)
+	// 25 Proxmox guests + 6 containers on monitor-01's Docker (M14), which merges into that LXC, + 3 apps on the NAS.
+	if guests != 34 {
+		t.Errorf("guests: %d, want 34", guests)
 	}
 	byID := map[string]string{}
 	for _, d := range r.Devices {
@@ -231,7 +231,7 @@ func TestScriptThroughPipeline(t *testing.T) {
 	for _, want := range []string{"wiki-01 · HTTP :8000 down", "build-01", "pool tank degraded", "disk sdc degraded",
 		"sw-desk-01 is down", "10.10.20.31 is used by Office printer and tv-lounge",
 		"Reachable from the internet: TCP 2222 → 10.10.1.22:22 (build-01 ssh)",
-		"Backup failed: backup job backup-nightly on pve-01 · media-01 (ct/103) · 1 of 22 guests failed",
+		"Backup failed: backup job backup-nightly on pve-01 · media-01 (ct/103) · 1 of 24 guests failed",
 		"ap-hall-01: UniFi 8.0.21 → 8.0.24",
 		"sw-agg-01: RouterOS configuration changed (+1 −1 lines): /interface ethernet",
 		"phone-01 moved from ap-hall-01 to ap-office-01", "phone-01 moved from ap-office-01 to ap-hall-01"} {

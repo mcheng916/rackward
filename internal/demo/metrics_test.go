@@ -23,7 +23,7 @@ import (
 // demoMetricsSeriesCap is the most series the demo lab may expose (M28). The
 // series are one per device, service, link and so on, so a number that creeps
 // up means a label that isn't bounded. Raise it on purpose, with the reason.
-const demoMetricsSeriesCap = 350
+const demoMetricsSeriesCap = 351 // +2 guests (gluetun, cleanuparr) joined the media lane (decision 0191)
 
 // M28 on the demo: the built-in lab scraped with a metrics token. The output
 // follows the format, stays bounded, shows a stopped service as 0 within the

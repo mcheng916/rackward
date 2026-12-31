@@ -2,6 +2,7 @@ package demo
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
@@ -9,13 +10,18 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	_ "modernc.org/sqlite" // the fabricated reaper databases are written with the reader's own driver
 )
 
-// The demo's media stack (decision 0087): Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr, qBittorrent, FileFlows and
-// Plex on the guests of those names. MediaTransport answers the requests internal/media sends, in process, so its
+// The demo's media stack (decision 0087): Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr, gluetun carrying
+// qBittorrent, cleanuparr reaping beside it (decision 0191), FileFlows and Plex on the guests of those names.
+// MediaTransport answers the requests internal/media sends, in process, so its
 // real fetch, parse and stage code runs. Every title is invented. Two requests per Period travel from the search to
 // Plex; the rest stand still and show one of each thing that can hold a request up.
 
@@ -222,6 +228,17 @@ func (l *Lab) mediaAnswer(guest string, u *url.URL) any {
 		}
 	case "qbittorrent":
 		return l.qbitAnswer(u)
+	case "gluetun": // the tunnel: whether it is up and where it comes out (decision 0191); a TEST-NET exit, of course
+		switch u.Path {
+		case "/v1/vpn/status":
+			return obj{"status": "running", "public_ip": "203.0.113.24", "region": "Rotterdam", "country": "NL"}
+		case "/v1/publicip/ip":
+			return obj{"public_ip": "203.0.113.24", "region": "Rotterdam", "country": "NL"}
+		}
+	case "cleanuparr": // the reaper answers for its health; its strikes come from the fabricated databases
+		if u.Path == "/health" {
+			return "OK"
+		}
 	case "fileflows":
 		return l.fileflowsAnswer(u)
 	case "media-01":
@@ -604,4 +621,50 @@ func plexList(typ string) list {
 		}
 	}
 	return out
+}
+
+// writeCleanuparrDBs fabricates the reaper's two databases under dir: five live
+// downloads, four of them being struck (one twice), and a cleaner that sweeps every
+// half hour and ends what reaches three strikes (decision 0191). Written fresh each
+// run: the demo never inherits last session's strikes.
+func writeCleanuparrDBs(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	schema := map[string][]string{
+		"cleanuparr.db": {
+			`CREATE TABLE general_configs (dry_run INTEGER)`,
+			`INSERT INTO general_configs VALUES (0)`,
+			`CREATE TABLE queue_cleaner_configs (id INTEGER PRIMARY KEY, cron_expression TEXT, enabled INTEGER)`,
+			`INSERT INTO queue_cleaner_configs VALUES (1, '0 0/30 * * * ?', 1)`,
+			`CREATE TABLE stall_rules (id INTEGER PRIMARY KEY, max_strikes INTEGER, enabled INTEGER, queue_cleaner_config_id INTEGER)`,
+			`INSERT INTO stall_rules VALUES (1, 3, 1, 1)`,
+		},
+		"events.db": {
+			`CREATE TABLE download_items (id INTEGER PRIMARY KEY, is_removed INTEGER)`,
+			`INSERT INTO download_items VALUES (1,0),(2,0),(3,0),(4,0),(5,0),(6,1)`,
+			`CREATE TABLE strikes (id INTEGER PRIMARY KEY, download_item_id INTEGER, type TEXT)`,
+			`INSERT INTO strikes VALUES (1,1,'stalled'),(2,2,'stalled'),(3,2,'stalled'),(4,3,'stalled'),(5,4,'stalled'),(6,6,'stalled')`,
+		},
+	}
+	for _, name := range []string{"cleanuparr.db", "events.db"} {
+		path := filepath.Join(dir, name)
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path))
+		if err != nil {
+			return err
+		}
+		for _, q := range schema[name] {
+			if _, err := db.Exec(q); err != nil {
+				db.Close()
+				return fmt.Errorf("%s: %w", name, err)
+			}
+		}
+		if err := db.Close(); err != nil {
+			return err
+		}
+	}
+	return nil
 }

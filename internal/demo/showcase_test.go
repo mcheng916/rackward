@@ -128,7 +128,7 @@ func TestShowcaseOnTheDemo(t *testing.T) {
 }
 
 // plainNames are names in the demo that say what a thing is, not whose: the showcase keeps them.
-var plainNames = []string{"actualbudget", "bookstack", "fileflows", "flaresolverr", "grafana", "homeassistant", "homepage", "immich", "jellyfin", "nextcloud",
+var plainNames = []string{"actualbudget", "bookstack", "cleanuparr", "fileflows", "flaresolverr", "grafana", "gluetun", "homeassistant", "homepage", "immich", "jellyfin", "nextcloud",
 	"nginx", "openwrt", "pihole", "plex", "prometheus", "prowlarr", "qbittorrent", "radarr", "seerr", "sonarr", "syncthing", "uptime-kuma", "smart-home",
 	"patch-01"}
 

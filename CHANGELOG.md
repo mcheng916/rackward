@@ -14,6 +14,7 @@ source carries; set it to the new number with the release's section.
   card carries only its own news again.
   Showcase has looked at the media page since (it was in its list of pages to check for leaks), and its words now cover what the two new cards say:
   `watching`, `reaper`, `exit`, `soon`, `dry run` — and the countries a VPN tunnel can end in, so `up · Netherlands` stays itself in a shared picture.
+  The built-in lab runs the stack too: `serve --demo` carries a fake tunnel and a fabricated reaper database, so the helper card shows itself with no real downloads anywhere.
 
 ## v1.36.0 — 2026-12-31
 

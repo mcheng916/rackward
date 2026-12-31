@@ -30,6 +30,7 @@ services:
   retry: 10s
   timeout: 5s
 # The media stack (decision 0087): the guests of that name. MediaTransport answers for them.
+# gluetun carries the downloader and cleanuparr reaps beside it (decision 0191); cleanuparr's db is written under the demo dir.
 media:
   interval: 30s
   apps:
@@ -38,7 +39,9 @@ media:
     - { name: radarr, kind: radarr, url: "http://10.10.1.40:7878", api_key: demo-radarr }
     - { name: prowlarr, kind: prowlarr, url: "http://10.10.1.37:9696", api_key: demo-prowlarr }
     - { name: flaresolverr, kind: flaresolverr, url: "http://10.10.1.38:8191" }
+    - { name: gluetun, kind: gluetun, url: "http://10.10.1.45:8000", sends_to: qbittorrent }
     - { name: qbittorrent, kind: qbittorrent, url: "http://10.10.1.39:8080" }
+    - { name: cleanuparr, kind: cleanuparr, url: "http://10.10.1.46:11011" }
     - { name: fileflows, kind: fileflows, url: "http://10.10.1.55:19200" }
     - { name: plex, kind: plex, url: "http://10.10.1.13:32400", api_key: demo-plex }
     - { name: Discord bot, kind: custom, runs_on: bot-01, sends_to: seerr, icon: discord }
@@ -58,5 +61,24 @@ func Config(dir string) (*config.Config, error) {
 	}
 	c := res.Config
 	c.Storage.Path = filepath.Join(dir, "rackward.db")
+	if err := withCleanuparr(c, dir); err != nil {
+		return nil, err
+	}
 	return c, nil
+}
+
+// withCleanuparr gives the demo its reaper (decision 0191): two small sqlite files under dir
+// holding the strikes and the reap plan of a stack caught mid-download, written fresh each run.
+func withCleanuparr(c *config.Config, dir string) error {
+	for i := range c.Media.Apps {
+		if c.Media.Apps[i].Kind != "cleanuparr" {
+			continue
+		}
+		db := filepath.Join(dir, "cleanuparr")
+		if err := writeCleanuparrDBs(db); err != nil {
+			return fmt.Errorf("demo config: %w", err)
+		}
+		c.Media.Apps[i].DB = db
+	}
+	return nil
 }

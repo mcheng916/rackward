@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,8 +22,8 @@ func TestDemoMedia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Media.Apps) != 9 {
-		t.Fatalf("%d media apps, want 9", len(cfg.Media.Apps))
+	if len(cfg.Media.Apps) != 11 {
+		t.Fatalf("%d media apps, want 11", len(cfg.Media.Apps))
 	}
 	db, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "p.db"), slog.New(slog.DiscardHandler))
 	if err != nil {
@@ -70,6 +71,24 @@ func TestDemoMedia(t *testing.T) {
 	}
 	if held == 0 {
 		t.Error("nothing held up with a reason")
+	}
+	// The reaper and the tunnel speak (decision 0191): cleanuparr's numbers come from the
+	// databases written under the demo dir, gluetun's from its control server.
+	said := map[string]map[string]string{}
+	for _, a := range st.Apps {
+		said[a.Name] = map[string]string{}
+		for _, v := range a.Stats {
+			said[a.Name][v.Label] = v.Value
+		}
+	}
+	if got := said["cleanuparr"]["watching"]; got != "4" { // four live downloads are struck; the removed one is not watched
+		t.Errorf("cleanuparr watching: %q, want 4 (the fabricated strikes?)", got)
+	}
+	if said["cleanuparr"]["reaper"] == "" {
+		t.Error("cleanuparr says nothing about the reaper")
+	}
+	if !strings.HasPrefix(said["gluetun"]["vpn"], "up · ") {
+		t.Errorf("gluetun carries no open tunnel: %q", said["gluetun"]["vpn"])
 	}
 	// Only its own guests answer.
 	req, _ := http.NewRequest(http.MethodGet, "http://10.10.1.13:8181/identity", nil)
