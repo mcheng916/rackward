@@ -12,6 +12,8 @@ source carries; set it to the new number with the release's section.
   its own databases, opened read-only (decision 0191). Point it at the folder of those databases as Rackward can see it; a dry run says so instead of promising a countdown.
   A VPN in front of the downloader (gluetun) now **wraps the download card in a frame named for the tunnel** — red when the tunnel is down — instead of posing as a requester, and the download
   card carries only its own news again.
+  Showcase has looked at the media page since (it was in its list of pages to check for leaks), and its words now cover what the two new cards say:
+  `watching`, `reaper`, `exit`, `soon`, `dry run` — and the countries a VPN tunnel can end in, so `up · Netherlands` stays itself in a shared picture.
 
 ## v1.36.0 — 2026-12-31
 

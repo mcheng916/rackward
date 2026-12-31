@@ -33,12 +33,15 @@ const plainWords = `
 	slots sfp28 qsfp28 pcie combo earth ground antenna phone fax dsl bnc spdif optical alarm sensor input output sync nmi uid emm lcc iom
 	expansion node primary secondary main left right top bottom front rear side internet uplink link act led leds button
 	www mail smtp imap auth sso id login remote connect cdn static assets git code status
+	netherlands germany france spain italy poland romania sweden norway denmark finland iceland switzerland
+	luxembourg portugal ireland canada mexico japan singapore australia united states america uk usa europe
 	`
 
 // labelWords are what the figures on Home's cards are called where no widget
 // says it (internal/api). Anything else was typed by the owner.
 const labelWords = `
 	agenda month needs attention up down update version leases running failing stalled errored completed downloading getting details
+	watching reaper exit
 	warmest used free queue problems requests indexers libraries playing processed processing episodes movies missing subtitles files
 	failed today hours tracks artists albums authors books series shows on disk handled alerts problem problems
 `
@@ -46,7 +49,7 @@ const labelWords = `
 // valueWords are the words a figure on a card may hold besides digits.
 const valueWords = `
 	b kb mb gb tb pb kib mib gib tib bit kbit mbit gbit bps kbps mbps gbps s ms us min mins h hr d day days hour hours minute minutes
-	second seconds week weeks month months year years ago now today tomorrow yesterday
+	second seconds week weeks month months year years ago now today tomorrow yesterday soon nothing dry
 	w kw wh kwh v a va hz mhz ghz rpm c f km mph kmh mm cm m percent
 	up down online offline enabled disabled on off yes no true false ok idle active inactive paused running stopped connected
 	disconnected healthy unhealthy degraded warning error errors failed success pending queued queue done finished ready

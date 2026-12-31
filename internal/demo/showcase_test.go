@@ -87,7 +87,7 @@ func TestShowcaseOnTheDemo(t *testing.T) {
 		return resp.StatusCode, string(b)
 	}
 	// Every route the pages read, in every look.
-	routes := []string{"topology", "devices", "events", "racks", "bmcs", "faceplates", "home", "services", "health", "power", "backups", "updates",
+	routes := []string{"topology", "devices", "events", "racks", "bmcs", "faceplates", "home", "media", "services", "health", "power", "backups", "updates",
 		"ipam", "exposure", "routes", "routers", "dns", "alerts", "assets", "settings"}
 	raw, out := collector.Raw{}, collector.Raw{}
 	for _, r := range routes {
